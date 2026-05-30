@@ -1,0 +1,6 @@
+*.o
+wmx
+wmx.old
+config.log
+config.status
+Makefile
