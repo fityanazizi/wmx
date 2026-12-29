@@ -29,6 +29,9 @@ Done, tested in a VM only (never on the laptop):
           - Super+L and "loginctl lock-session" lock; a wrong password is
             refused, the right one unlocks
           - log out returns to the login screen; logging in again works
+          - the polkit prompt accepts the password of a user in "wheel"
+            (a user outside it is asked for root's password instead)
+          - after a reboot and login: all five tray icons, no failed units
           - wmx and the bar restart after a crash; 3 crashes start openbox
           - keyring stores and returns a secret after login
           - Terminal from the menu; Files, Firefox and arandr start (run
@@ -62,8 +65,6 @@ Menu
   [ ] Suspend, Reboot, Power off from the menu (stand-ins used in the VM)
   [ ] Opening it by touch or pen, and with the touchpad's right-click
 Session
-  [ ] polkit accepts the right password (the prompt appears and refuses a
-      wrong one; the VM user has no admin rights, so it asked for root's)
   [ ] Battery warnings at 15% and 5% (assumes BAT0)
 Tray
   [ ] All icons still there after some logins (see "lost icons" in 3)
