@@ -383,6 +383,25 @@ void Client::refit(int dx, int dy, const Area &a)
 {
     int oldX = m_x, oldY = m_y, oldW = m_w, oldH = m_h;
 
+    if (m_isFullscreen) {
+
+        m_restoreX += dx; m_restoreY += dy;
+        if (m_isFullWidth)  m_normalX += dx;
+        if (m_isFullHeight) m_normalY += dy;
+
+        Area all = m_windowManager->monitorArea(a.x + a.w / 2, a.y + a.h / 2);
+        m_x = all.x; m_y = all.y;
+        m_w = all.w; m_h = all.h;
+
+        if (m_x == oldX && m_y == oldY && m_w == oldW && m_h == oldH) return;
+
+        m_border->configure(m_x, m_y, m_w, m_h,
+                            CWX | CWY | CWWidth | CWHeight, 0, True);
+        XResizeWindow(display(), m_window, m_w, m_h);
+        sendConfigureNotify();
+        return;
+    }
+
     m_x += dx;
     m_y += dy;
 

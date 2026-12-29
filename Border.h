@@ -25,6 +25,7 @@ public:
 
     void map();
     void unmap();
+    void fullscreenChanged();
     //void lower();
     //void mapRaised();
     void decorate(Boolean active, int w, int h);

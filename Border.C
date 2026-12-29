@@ -91,6 +91,10 @@ Border::~Border()
     if (m_parent != root()) {
 	if (!m_parent) fprintf(stderr,"wmx: zero parent in Border::~Border\n");
 	else {
+#ifdef CONFIG_USE_XFT
+	    // before its window goes, or X reports a bad picture
+	    if (m_xftDraw) XftDrawDestroy(m_xftDraw);
+#endif
             if (!m_client->isBorderless()) {
 	        XDestroyWindow(display(), m_tab);
  	        XDestroyWindow(display(), m_button);
@@ -104,9 +108,6 @@ Border::~Border()
 	        XDestroyWindow(display(), m_feedback);
 	    }
 
-#ifdef CONFIG_USE_XFT
-	    if (m_xftDraw) XftDrawDestroy(m_xftDraw);
-#endif
 	}
     }
 
@@ -1182,6 +1183,28 @@ void Border::unmap()
     }
 }
 
+
+// Hide or show the frame parts, after the client changed its state.
+// The caller has to configure() afterwards, to restore the frame's shape.
+void Border::fullscreenChanged()
+{
+    if (!m_parent || m_parent == root()) return;
+
+    if (m_client->isBorderless()) {
+        if (m_tab)    XUnmapWindow(display(), m_tab);
+        if (m_button) XUnmapWindow(display(), m_button);
+        if (m_resize) XUnmapWindow(display(), m_resize);
+        XShapeCombineMask(display(), m_parent, ShapeBounding, 0, 0, None,
+                          ShapeSet);
+        XShapeCombineMask(display(), m_parent, ShapeClip, 0, 0, None,
+                          ShapeSet);
+    } else if (!isTransient()) {
+        XMapWindow(display(), m_tab);
+        XMapWindow(display(), m_button);
+    }
+
+    XMoveWindow(display(), m_child, xIndent(), yIndent());
+}
 
 void Border::decorate(Boolean active, int w, int h)
 {

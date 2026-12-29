@@ -49,6 +49,12 @@ Client::Client(WindowManager *const wm, Window w, Boolean shaped) :
     m_lastPopTime(0L),
     m_isFullHeight(False),
     m_isFullWidth(False),
+    m_isFullscreen(False),
+    m_keepNetwmState(False),
+    m_restoreX(0),
+    m_restoreY(0),
+    m_restoreW(0),
+    m_restoreH(0),
     m_name(NULL),
     m_iconName(NULL),
     m_label(NULL),
@@ -173,6 +179,15 @@ void Client::unreparent()
     XWindowChanges wc;
 
     if (!isWithdrawn()) {
+
+        // Leave the window at its normal size but its state as it is, so
+        // that a restarted wmx can go back to both
+        enum {Vertical, Maximum, Horizontal};
+        m_keepNetwmState = True;
+        setFullscreen(False);
+        unmaximise(Vertical);
+        unmaximise(Horizontal);
+
 	gravitate(True);
 	XReparentWindow(display(), m_window, root(), m_x, m_y);
     }
@@ -238,6 +253,7 @@ void Client::manage(Boolean mapped)
 	    CONFIG_LOWER_KEY, CONFIG_FULLHEIGHT_KEY, CONFIG_NORMALHEIGHT_KEY,
             CONFIG_FULLWIDTH_KEY, CONFIG_NORMALWIDTH_KEY,
 	    CONFIG_MAXIMISE_KEY, CONFIG_UNMAXIMISE_KEY,
+	    CONFIG_FULLSCREEN_KEY,
             CONFIG_STICKY_KEY, CONFIG_DEBUG_KEY
 
 #if CONFIG_WANT_KEYBOARD_MENU
@@ -558,18 +574,15 @@ void Client::manage(Boolean mapped)
     char *property = 0;
     int length = 0;
 
-    if ((property = getProperty(Atoms::netwm_winState, XA_CARDINAL, length))) {
-        updateFromNetwmProperty(Atoms::netwm_winState, property[0]);
-        XFree(property);
-    }
-    
     if ((property = getProperty(Atoms::netwm_winHints, XA_CARDINAL, length))) {
         updateFromNetwmProperty(Atoms::netwm_winHints, property[0]);
         XFree(property);
     }
     
     m_windowManager->hoistToTop(this);
-        
+
+    readNetwmState();
+
     sendConfigureNotify(); // due to Martin Andrews
 }
 
@@ -693,12 +706,11 @@ void Client::deactivate()	// called from wm?
 void Client::setSticky(Boolean sticky) 
 {    
     m_sticky = sticky;
-    setNetwmProperty(Atoms::netwm_winState, WIN_STATE_STICKY, sticky);
+    writeNetwmState();
 }
 
 void Client::setMovable(Boolean movable) 
 { 
-    setNetwmProperty(Atoms::netwm_winState, WIN_STATE_FIXED_POSITION, !movable);      
     m_movable = movable;
 }
 
@@ -1192,6 +1204,7 @@ void Client::hide()
 
     setState(IconicState);
     windowManager()->addToHiddenList(this);
+    if (m_isFullscreen) windowManager()->updateStackingOrder();
 
 #if CONFIG_USE_WINDOW_GROUPS != False
     if (isGroupParent()) {
@@ -1258,6 +1271,14 @@ void Client::sendConfigureNotify()
 void Client::withdraw(Boolean changeState)
 {
     fprintf(stderr, "withdraw: changeState = %d\n", (int)changeState);
+
+    if (changeState && m_isFullscreen) {
+        ignoreBadWindowErrors = True; // it may be gone already
+        setFullscreen(False);
+        XSync(display(), False);
+        ignoreBadWindowErrors = False;
+    }
+
     m_border->unmap();
 
     gravitate(True);
@@ -1380,7 +1401,7 @@ void Client::maximise(int max)
     if (max != Vertical && max != Horizontal && max != Maximum)
         return;
     
-    if (m_fixedSize || (m_transient != None))
+    if (m_fixedSize || (m_transient != None) || m_isFullscreen)
         return;
 
     if (CONFIG_SAME_KEY_MAX_UNMAX) {
@@ -1447,12 +1468,7 @@ void Client::maximise(int max)
 
     XResizeWindow(display(), m_window, m_w, m_h);
     sendConfigureNotify();
-    if(max==Vertical || max==Maximum)
-        setNetwmProperty(Atoms::netwm_winState, WIN_STATE_MAXIMIZED_VERT,
-                         m_isFullHeight);
-    if(max==Horizontal || max==Maximum)
-        setNetwmProperty(Atoms::netwm_winState,WIN_STATE_MAXIMIZED_HORIZ, 
-                         m_isFullWidth);
+    writeNetwmState();
 }
 
 
@@ -1465,7 +1481,8 @@ void Client::unmaximise(int max)
     
     if ((!m_isFullHeight && max == Vertical)
         || (!m_isFullWidth && max == Horizontal)
-        || (!(m_isFullHeight && m_isFullWidth) && max == Maximum))
+        || (!(m_isFullHeight && m_isFullWidth) && max == Maximum)
+        || m_isFullscreen)
         return;
     
     int w = (max == Horizontal || (max == Maximum && m_isFullWidth));
@@ -1495,14 +1512,57 @@ void Client::unmaximise(int max)
     
     XResizeWindow(display(), m_window, m_w, m_h);
     sendConfigureNotify();
-    if(max==Vertical || max==Maximum)
-        setNetwmProperty(Atoms::netwm_winState, WIN_STATE_MAXIMIZED_VERT, 
-                         m_isFullHeight);
-    if(max==Horizontal || max==Maximum)
-        setNetwmProperty(Atoms::netwm_winState, WIN_STATE_MAXIMIZED_HORIZ,
-                         m_isFullWidth);
+    writeNetwmState();
 }
 
+
+// Fill the whole monitor, bar included, without a frame.  The frame window
+// stays, so there is no need to reparent.
+void Client::setFullscreen(Boolean fullscreen)
+{
+    if (fullscreen == m_isFullscreen || !m_managed || parent() == root() ||
+        m_type == DockClient || m_type == DesktopClient) return;
+
+    if (fullscreen) {
+
+        Area area = m_windowManager->monitorArea(m_x + m_w / 2, m_y + m_h / 2);
+
+        m_restoreX = m_x; m_restoreY = m_y;
+        m_restoreW = m_w; m_restoreH = m_h;
+
+        m_x = area.x; m_y = area.y;
+        m_w = area.w; m_h = area.h;
+
+    } else {
+        m_x = m_restoreX; m_y = m_restoreY;
+        m_w = m_restoreW; m_h = m_restoreH;
+    }
+
+    m_isFullscreen = fullscreen; // from here on, the frame indents change
+
+    m_border->fullscreenChanged();
+    m_border->configure(m_x, m_y, m_w, m_h,
+                        CWX | CWY | CWWidth | CWHeight, 0, True);
+    XResizeWindow(display(), m_window, m_w, m_h);
+    sendConfigureNotify();
+
+    // the bar or the monitors may have changed in the meantime
+    if (!fullscreen) {
+        int xi = m_border->xIndent(), yi = m_border->yIndent();
+        if (m_isFullWidth || m_isFullHeight ||
+            !m_windowManager->isFullyVisible(m_x - xi, m_y - yi,
+                                             m_w + xi, m_h + yi))
+            refit(0, 0, workArea());
+    }
+
+    writeNetwmState();
+
+    if (fullscreen && isNormal() && m_channel == windowManager()->channel()) {
+        mapRaised();
+    } else {
+        windowManager()->updateStackingOrder();
+    }
+}
 
 void Client::warpPointer()
 {
@@ -1623,57 +1683,7 @@ void Client::updateFromNetwmProperty(Atom property, unsigned char state) {
     
     return;//!!!
 
-    enum {Vertical, Maximum, Horizontal};
-    
-    if(property == Atoms::netwm_winState) {
-        
-        if(state & WIN_STATE_STICKY) {
-            if (!isSticky()) 
-                setSticky(True);
-        } else {
-            if (isSticky()) 
-                setSticky(False);
-        }
-  
-        if(state & WIN_STATE_MAXIMIZED_VERT) {
-            // Does this mean 'This is my maximum size' or 'maximise me'?
-            // I'm presuming the latter - from the spec:
-            // "the bits set mean that state/property is *desired* by the client"
-            if(!m_isFullHeight)
-                maximise(Vertical);
-        } else {
-            if(m_isFullHeight);
-                unmaximise(Vertical);
-        }
-        
-        if(state & WIN_STATE_MAXIMIZED_HORIZ) {
-            // Does this mean 'This is my maximum size' or 'maximise me'?
-            // I'm presuming the latter - see above.
-            if(!m_isFullWidth)
-                maximise(Horizontal);
-        } else {
-            if(m_isFullWidth)
-                unmaximise(Horizontal);
-        }
-    
-        if(state & WIN_STATE_FIXED_POSITION) {
-            if(isMovable())
-                setMovable(False);
-        } else {
-                if(!isMovable())
-            setMovable(True);
-        }
-                
-        /* We ignore:
-            WIN_STATE_MINIMIZED       // Reserved - definition is unclear
-            WIN_STATE_HIDDEN          // not on taskbar but window visible
-            WIN_STATE_SHADED          // shaded (MacOS / Afterstep style)
-            WIN_STATE_HID_WORKSPACE   // not on current desktop
-            WIN_STATE_HID_TRANSIENT   // owner of transient is hidden
-            WIN_STATE_ARRANGE_IGNORE  // ignore for auto arranging
-        */
-        
-    } else if(property == Atoms::netwm_winHints) {
+    if(property == Atoms::netwm_winHints) {
         
         if(state & WIN_HINTS_SKIP_FOCUS) {
             if(!skipsFocus())
@@ -1700,6 +1710,99 @@ void Client::updateFromNetwmProperty(Atom property, unsigned char state) {
     } else {
         fprintf(stderr, "wmx: Client::updateFromNetwmProperty called with unknown property!");
     }
+}
+
+// Apply the states a window asks for before it is mapped, or had before
+// wmx was restarted.
+void Client::readNetwmState()
+{
+    int length = 0;
+    char *property = getProperty(Atoms::netwm_winState, XA_ATOM, length);
+    if (!property) return;
+
+    enum {Vertical, Maximum, Horizontal};
+    Boolean vertical = False, horizontal = False, fullscreen = False;
+
+    for (int i = 0; i < length; ++i) {
+        Atom state = ((Atom *)property)[i];
+        if (state == Atoms::netwm_winState_sticky)     m_sticky   = True;
+        if (state == Atoms::netwm_winState_maxVert)    vertical   = True;
+        if (state == Atoms::netwm_winState_maxHorz)    horizontal = True;
+        if (state == Atoms::netwm_winState_fullscreen) fullscreen = True;
+    }
+    XFree(property);
+
+    if (vertical && horizontal) maximise(Maximum);
+    else if (vertical)   maximise(Vertical);
+    else if (horizontal) maximise(Horizontal);
+
+    if (fullscreen) setFullscreen(True);
+
+    writeNetwmState(); // some of it may have been refused
+}
+
+// Tell the window and others about its state.  States that wmx doesn't
+// handle are left as they are.
+void Client::writeNetwmState()
+{
+    if (!m_managed || m_keepNetwmState) return;
+
+    int length = 0, count = 0;
+    char *property = getProperty(Atoms::netwm_winState, XA_ATOM, length);
+    if (!property) length = 0;
+
+    Atom *states = new Atom[length + 4];
+
+    for (int i = 0; i < length; ++i) {
+        Atom state = ((Atom *)property)[i];
+        if (state != Atoms::netwm_winState_sticky &&
+            state != Atoms::netwm_winState_maxVert &&
+            state != Atoms::netwm_winState_maxHorz &&
+            state != Atoms::netwm_winState_fullscreen) states[count++] = state;
+    }
+    if (property) XFree(property);
+
+    if (m_sticky)       states[count++] = Atoms::netwm_winState_sticky;
+    if (m_isFullHeight) states[count++] = Atoms::netwm_winState_maxVert;
+    if (m_isFullWidth)  states[count++] = Atoms::netwm_winState_maxHorz;
+    if (m_isFullscreen) states[count++] = Atoms::netwm_winState_fullscreen;
+
+    XChangeProperty(display(), m_window, Atoms::netwm_winState, XA_ATOM, 32,
+                    PropModeReplace, (unsigned char *)states, count);
+    delete[] states;
+}
+
+// A request to remove (0), add (1) or toggle (2) one or two states.
+void Client::changeNetwmState(int action, Atom first, Atom second)
+{
+    enum {Vertical, Maximum, Horizontal};
+
+    if (!m_managed || action < 0 || action > 2) return;
+
+#define ASKED(a) (first == Atoms::a || second == Atoms::a)
+#define WANTED(current) (action == 2 ? !(current) : action == 1)
+
+    if (ASKED(netwm_winState_sticky)) setSticky(WANTED(m_sticky));
+
+    if (ASKED(netwm_winState_maxVert) && ASKED(netwm_winState_maxHorz)) {
+        if (WANTED(m_isFullHeight && m_isFullWidth)) {
+            maximise(Maximum);
+        } else {
+            unmaximise(Vertical);
+            unmaximise(Horizontal);
+        }
+    } else if (ASKED(netwm_winState_maxVert)) {
+        if (WANTED(m_isFullHeight)) maximise(Vertical);
+        else unmaximise(Vertical);
+    } else if (ASKED(netwm_winState_maxHorz)) {
+        if (WANTED(m_isFullWidth)) maximise(Horizontal);
+        else unmaximise(Horizontal);
+    }
+
+    if (ASKED(netwm_winState_fullscreen)) setFullscreen(WANTED(m_isFullscreen));
+
+#undef ASKED
+#undef WANTED
 }
 
 void Client::netwmUpdateChannel()

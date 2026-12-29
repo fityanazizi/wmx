@@ -111,6 +111,7 @@ public:
     // Instruct the X-Server to reorder the windows to match our ordering.
     // Takes account of layering.
     void updateStackingOrder();    
+    Boolean isBehindFullscreen(Client *);
 
     // for exposures during client grab, and window map/unmap/destroy
     // during menu display:

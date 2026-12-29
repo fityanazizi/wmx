@@ -417,6 +417,10 @@ void WindowManager::eventKeyPress(XKeyEvent *ev)
                         c->unmaximise(Maximum);
 		    break;
 		
+		case CONFIG_FULLSCREEN_KEY:
+		    if (c) c->setFullscreen(!c->isFullscreen());
+		    break;
+
 		case CONFIG_STICKY_KEY:
 		    if (c) c->setSticky(!(c->isSticky()));
 		    break;
@@ -670,7 +674,7 @@ void Client::move(XButtonEvent *e)
     Boolean done = False;
     ShowGeometry geometry(m_windowManager, (XEvent *)e);
 
-    if(!isMovable())
+    if(!isMovable() || isFullscreen())
         return;
         
     if (m_windowManager->attemptGrab
@@ -876,7 +880,7 @@ void Client::fixResizeDimensions(int &w, int &h, int &dw, int &dh)
 
 void Client::resize(XButtonEvent *e, Boolean horizontal, Boolean vertical)
 {
-    if (isFixedSize()) return;
+    if (isFixedSize() || isFullscreen()) return;
     ShowGeometry geometry(m_windowManager, (XEvent *)e);
 
     if (m_windowManager->attemptGrab

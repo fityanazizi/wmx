@@ -214,6 +214,8 @@ private:
 #define CONFIG_MAXIMISE_KEY       XK_Home
 #define CONFIG_UNMAXIMISE_KEY     XK_End
 #define CONFIG_SAME_KEY_MAX_UNMAX False
+// Fill the monitor without a frame, or go back
+#define CONFIG_FULLSCREEN_KEY     XK_f
 
 // With modifier, print a list of client data to stdout
 // (moved from XK_Print, which now takes screenshots)

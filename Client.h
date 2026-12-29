@@ -82,7 +82,8 @@ public:
 
     // Client is borderless (like things on desktop or at 'dock' layer
     // or above.
-    Boolean isBorderless()  { return ((layer() < FIRST_DECORATED_LAYER) ||
+    Boolean isBorderless()  { return (m_isFullscreen ||
+                                      (layer() < FIRST_DECORATED_LAYER) ||
                                       (layer() > LAST_DECORATED_LAYER)); }
     
     // Client should not receive focus (panel, desktop etc.)
@@ -118,6 +119,8 @@ public:
 
     void maximise(int);
     void unmaximise(int);
+    void setFullscreen(Boolean);
+    Boolean isFullscreen() { return m_isFullscreen; }
     Boolean isFullHeight() { return m_isFullHeight; }
     void makeThisNormalHeight() { m_isFullHeight = False; }
     void makeThisNormalWidth() { m_isFullWidth = False; }
@@ -215,6 +218,13 @@ private:
     int m_normalW;
     int m_normalX;
 
+    Boolean m_isFullscreen;
+    Boolean m_keepNetwmState;   // being released, see unreparent()
+    int m_restoreX;             // geometry before going fullscreen
+    int m_restoreY;
+    int m_restoreW;
+    int m_restoreH;
+
     char *m_name;
     char *m_iconName;
     const char *m_label;	// alias: one of (instance,class,name,iconName)
@@ -233,6 +243,9 @@ private:
     // accessors 
     Boolean getState(int *);
     void setState(int);
+    void readNetwmState();
+    void writeNetwmState();
+    void changeNetwmState(int action, Atom, Atom);
     void setNetwmProperty(Atom, unsigned char, Boolean);
 
     void updateFromNetwmProperty(Atom, unsigned char);

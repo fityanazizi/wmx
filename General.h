@@ -112,6 +112,11 @@ public:
     static Atom netwm_winHints; //!!! obsolete
     static Atom netwm_winState; //!!! meaning has changed (was int, now atoms)
 
+    static Atom netwm_winState_sticky;
+    static Atom netwm_winState_maxVert;
+    static Atom netwm_winState_maxHorz;
+    static Atom netwm_winState_fullscreen;
+
     static Atom netwm_winDesktop;
 
     static Atom netwm_workArea;

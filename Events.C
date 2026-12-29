@@ -398,6 +398,10 @@ void Client::eventConfigureRequest(XConfigureRequestEvent *e)
 
     e->value_mask &= ~CWSibling;
 
+    if (m_isFullscreen) { // may raise itself, but stays where it is
+        e->value_mask &= ~(CWX | CWY | CWWidth | CWHeight | CWBorderWidth);
+    }
+
     gravitate(True);
 
     if (e->value_mask & CWX)      m_x = e->x;
@@ -517,6 +521,7 @@ void Client::eventMapRequest(XMapRequestEvent *)
 	}
 	mapRaised();
 	setState(NormalState);
+	readNetwmState();
 	if (CONFIG_CLICK_TO_FOCUS || isFocusOnClick()) activate();
 	break;
 
@@ -742,10 +747,8 @@ void Client::eventClient(XClientMessageEvent *e)
         setLayer(e->data.l[0]);
         return;
     } else if (e->message_type == Atoms::netwm_winState) {
-        // Although e->data.l[0] contains a mask of which values to change,
-        // We ignore it, prefering to simply compare data.l[1] with our
-        // internal state.  This helps to ensure consistency.
-        updateFromNetwmProperty(Atoms::netwm_winState, e->data.l[1]);
+        changeNetwmState((int)e->data.l[0], (Atom)e->data.l[1],
+                         (Atom)e->data.l[2]);
         return;  
     } else if (e->message_type == Atoms::netwm_winHints) {  
         updateFromNetwmProperty(Atoms::netwm_winHints, e->data.l[1]);

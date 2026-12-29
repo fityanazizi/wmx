@@ -39,6 +39,10 @@ Atom    Atoms::netwm_activeWindow;
 Atom    Atoms::netwm_winLayer;
 Atom    Atoms::netwm_winDesktopButtonProxy;
 Atom    Atoms::netwm_winState;
+Atom    Atoms::netwm_winState_sticky;
+Atom    Atoms::netwm_winState_maxVert;
+Atom    Atoms::netwm_winState_maxHorz;
+Atom    Atoms::netwm_winState_fullscreen;
 Atom    Atoms::netwm_winDesktop;
 Atom    Atoms::netwm_winHints;
 Atom    Atoms::netwm_workArea;
@@ -324,6 +328,10 @@ WindowManager::WindowManager(int argc, char **argv) :
     //!!! "replaced with _NET_WM_WINDOW_TYPE functional hint":
     Atoms::netwm_winHints          = XInternAtom(m_display, "_WIN_HINTS",               False);
     Atoms::netwm_winState          = XInternAtom(m_display, "_NET_WM_STATE",            False);    
+    Atoms::netwm_winState_sticky = XInternAtom(m_display, "_NET_WM_STATE_STICKY", False);
+    Atoms::netwm_winState_maxVert = XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
+    Atoms::netwm_winState_maxHorz = XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
+    Atoms::netwm_winState_fullscreen = XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False);
     Atoms::netwm_winDesktop        = XInternAtom(m_display, "_NET_WM_DESKTOP",          False);    
 
     Atoms::netwm_workArea          = XInternAtom(m_display, "_NET_WORKAREA",            False);
@@ -1160,6 +1168,10 @@ void WindowManager::netwmInitialiseCompliance()
     supported.append(Atoms::netwm_winLayer);
     supported.append(Atoms::netwm_winHints);
     supported.append(Atoms::netwm_winState);
+    supported.append(Atoms::netwm_winState_sticky);
+    supported.append(Atoms::netwm_winState_maxVert);
+    supported.append(Atoms::netwm_winState_maxHorz);
+    supported.append(Atoms::netwm_winState_fullscreen);
     supported.append(Atoms::netwm_winDesktop);
     supported.append(Atoms::netwm_winType);
     supported.append(Atoms::netwm_winDesktopButtonProxy);
@@ -1177,6 +1189,24 @@ void WindowManager::netwmInitialiseCompliance()
     netwmUpdateChannelList();
 }
 
+// True for a dock on a monitor that shows a fullscreen window.
+Boolean WindowManager::isBehindFullscreen(Client *c)
+{
+    if (c->type() != DockClient) return False;
+
+    Area dock = monitorArea(c->m_x + c->m_w / 2, c->m_y + c->m_h / 2);
+
+    for (int i = 0; i < m_clients.count(); ++i) {
+        Client *f = m_clients.item(i);
+        if (!f->isFullscreen() || !f->isNormal() || f->isKilled()) continue;
+        if (f->channel() != channel() && !f->isSticky()) continue;
+        Area area = monitorArea(f->m_x + f->m_w / 2, f->m_y + f->m_h / 2);
+        if (area.x == dock.x && area.y == dock.y) return True;
+    }
+
+    return False;
+}
+
 void WindowManager::updateStackingOrder()
 {
     int orderedCount = 0;
@@ -1186,13 +1216,26 @@ void WindowManager::updateStackingOrder()
     Window* windows = new Window[orderedCount];
     Window* windowIter = windows;
     
+    // docks that go below a fullscreen window
+    Window* covered = new Window[orderedCount];
+    int coveredCount = 0;
+
     for(int layer = MAX_LAYER; layer >= 0; --layer) {
         int top = m_orderedClients[layer].count();
         for (int i = 0; i < top; ++i) {
             Client *c = m_orderedClients[layer].item(i);
+            if (isBehindFullscreen(c)) {
+                if (!c->isKilled() && !c->isHidden())
+                    covered[coveredCount++] = c->parent();
+                continue;
+            }
 	    if (!c->isKilled() && (c->channel()==channel()  || c->isSticky()) && !c->isHidden()) {
                 *(windowIter++)=c->parent();
 	    }
+        }
+        if (layer == NORMAL_LAYER) {
+            for (int i = 0; i < coveredCount; ++i)
+                *(windowIter++) = covered[i];
         }
     }
      
@@ -1220,6 +1263,7 @@ void WindowManager::updateStackingOrder()
     XRestackWindows(display(), windows, windowIter-windows);
     
     delete[] windows;
+    delete[] covered;
 
     netwmUpdateStackingOrder();
 }
