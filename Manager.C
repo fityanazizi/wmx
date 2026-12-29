@@ -41,6 +41,9 @@ Atom    Atoms::netwm_winDesktopButtonProxy;
 Atom    Atoms::netwm_winState;
 Atom    Atoms::netwm_winDesktop;
 Atom    Atoms::netwm_winHints;
+Atom    Atoms::netwm_workArea;
+Atom    Atoms::netwm_winStrut;
+Atom    Atoms::netwm_winStrutPartial;
 Atom    Atoms::netwm_winType;
 
 Atom    Atoms::netwm_winType_desktop;
@@ -322,6 +325,10 @@ WindowManager::WindowManager(int argc, char **argv) :
     Atoms::netwm_winHints          = XInternAtom(m_display, "_WIN_HINTS",               False);
     Atoms::netwm_winState          = XInternAtom(m_display, "_NET_WM_STATE",            False);    
     Atoms::netwm_winDesktop        = XInternAtom(m_display, "_NET_WM_DESKTOP",          False);    
+
+    Atoms::netwm_workArea          = XInternAtom(m_display, "_NET_WORKAREA",            False);
+    Atoms::netwm_winStrut          = XInternAtom(m_display, "_NET_WM_STRUT",            False);
+    Atoms::netwm_winStrutPartial   = XInternAtom(m_display, "_NET_WM_STRUT_PARTIAL",    False);
 
     Atoms::netwm_winType           = XInternAtom(m_display, "_NET_WM_WINDOW_TYPE",      False);
 
@@ -611,6 +618,9 @@ void WindowManager::initialiseScreen()
     }
 
     m_screenNumber = 0;
+
+    m_monitorCount = m_strutCount = 0;
+    readMonitors();
 }
 
 
@@ -695,7 +705,10 @@ void WindowManager::scanInitialWindows()
 
 	    XGetWindowAttributes(m_display, wins[i], &attr);
 //	    if (attr.override_redirect || wins[i] == m_menuWindow) continue;
-	    if (attr.override_redirect) continue;
+	    if (attr.override_redirect) {
+		if (attr.map_state == IsViewable) updateStrut(wins[i]);
+		continue;
+	    }
 	    (void)windowToClient(wins[i], True);
 	}
 
@@ -1151,6 +1164,9 @@ void WindowManager::netwmInitialiseCompliance()
     supported.append(Atoms::netwm_winType);
     supported.append(Atoms::netwm_winDesktopButtonProxy);
     supported.append(Atoms::netwm_supportingWmCheck);
+    supported.append(Atoms::netwm_workArea);
+    supported.append(Atoms::netwm_winStrut);
+    supported.append(Atoms::netwm_winStrutPartial);
     
     XChangeProperty
         (m_display, m_root[0], Atoms::netwm_supported, XA_ATOM, 32,
@@ -1292,6 +1308,8 @@ void WindowManager::netwmUpdateChannelList()
     char  **names, s[1024];
     CARD32  chan;
    
+    netwmUpdateWorkArea();
+
     if (m_channels <= 1) return;
 
     chan = (CARD32) m_channels;

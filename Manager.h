@@ -6,6 +6,26 @@
 #include "General.h"
 #include "listmacro.h"
 
+// A rectangle on the X screen, in pixels.
+struct Area {
+    int x, y, w, h;
+};
+
+struct Monitor {
+    Atom name;
+    Area area;
+};
+
+// Space reserved at the screen edges, as in _NET_WM_STRUT_PARTIAL.
+struct Strut {
+    Window window;
+    long size[4];               // left, right, top, bottom
+    long range[8];              // start and end along each of those edges
+};
+
+#define MAX_MONITORS 16
+#define MAX_STRUTS   16
+
 class Client;
 declarePList(ClientList, Client);
 
@@ -108,6 +128,15 @@ public:
     void netwmUpdateActiveClient();
     void netwmUpdateChannelList();
     void netwmUpdateCurrentChannel();
+    void netwmUpdateWorkArea();
+
+    // Monitors.C; positions are on the X screen.  The monitor closest to
+    // the position is used if there is none exactly there.
+    Area monitorArea(int x, int y);     // whole monitor
+    Area workArea(int x, int y);        // without bars and docks
+    Area pointerMonitorArea();
+    Boolean isOnMonitor(int x, int y);
+    Boolean isFullyVisible(int x, int y, int w, int h);
 
     // Stupid little helper function
     static int numdigits(int);
@@ -115,6 +144,18 @@ public:
 private:
     int loop();
     void screenChanged();
+    void readMonitors();
+    Area usableArea(const Area &monitor);
+    void workAreaChanged();
+    void updateStrut(Window);
+    void removeStrut(Window);
+    Boolean hasStrut(Window);
+
+    Monitor m_monitors[MAX_MONITORS]; // the primary is first
+    int m_monitorCount;
+    Strut m_struts[MAX_STRUTS];
+    int m_strutCount;
+
     void release();
 
     Display *m_display;

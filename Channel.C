@@ -102,13 +102,15 @@ void WindowManager::flipChannel(Boolean statusOnly, Boolean flipDown,
 	}
     }
 
+    Area monitor = pointerMonitorArea();
+
     for (sc = 0; sc < screensTotal(); sc++) {
 
         wid = shapeNumberWindow(m_channelWindow[sc], nextChannel, 1);
 
         XMoveResizeWindow(display(), m_channelWindow[sc],
-                          DisplayWidth(display(), sc) - 30 - wid,
-                          30, 500, 160);
+                          monitor.x + monitor.w - 30 - wid,
+                          monitor.y + 30, 500, 160);
 
 	XMapRaised(display(), m_channelWindow[sc]);
     }

@@ -114,6 +114,10 @@ public:
 
     static Atom netwm_winDesktop;
 
+    static Atom netwm_workArea;
+    static Atom netwm_winStrut;
+    static Atom netwm_winStrutPartial;
+
     static Atom netwm_winType;
 
     static Atom netwm_winType_desktop; // desktop active background window

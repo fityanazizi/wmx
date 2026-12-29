@@ -442,8 +442,24 @@ void Client::manage(Boolean mapped)
 
         gravitate(False);
 
-        // zeros are iffy, should be calling some Manager method
-        int dw = DisplayWidth(display(), 0), dh = DisplayHeight(display(), 0);
+        WindowManager *const wm = windowManager();
+        Boolean positioned =
+            mapped || (m_sizeHints.flags & (PPosition | USPosition));
+        Area area;
+
+        if (positioned) {
+            area = workArea();
+        } else {
+            // a dialog belongs with its window, others go to the pointer
+            Client *owner = m_transient == None ? 0 :
+                wm->windowToClient(m_transient);
+            if (owner) {
+                area = owner->workArea();
+            } else {
+                area = wm->pointerMonitorArea();
+                area = wm->workArea(area.x, area.y);
+            }
+        }
 
         if (m_w < m_minWidth) {
             m_w = m_minWidth; m_fixedSize = False; reshape = True;
@@ -452,33 +468,50 @@ void Client::manage(Boolean mapped)
             m_h = m_minHeight; m_fixedSize = False; reshape = True;
         }
 
-        int maxW = dw * 3 / 4; if (m_w > maxW) m_w = maxW;
-        int maxH = dh * 3 / 4; if (m_h > maxH) m_h = maxH;
+        // only for new windows: ones that were already open (wmx has been
+        // restarted) keep their size
+        if (!mapped && !m_fixedSize) {
+            int maxW = area.w * 3 / 4;
+            int maxH = area.h * 3 / 4;
+            if (m_w > maxW) { m_w = maxW; reshape = True; }
+            if (m_h > maxH) { m_h = maxH; reshape = True; }
+        }
 
         if (!mapped && m_transient == None &&
             !(m_sizeHints.flags & (PPosition | USPosition))) {
 
             lastX += 60; lastY += 40;
 
-            if (lastX + m_w + m_border->xIndent() > dw) {
+            if (lastX + m_w + m_border->xIndent() > area.w) {
                 lastX = 0;
             }
-            if (lastY + m_h + m_border->yIndent() > dh) {
+            if (lastY + m_h + m_border->yIndent() > area.h) {
                 lastY = 0;
             }
-            m_x = lastX; m_y = lastY;
+            m_x = area.x + lastX; m_y = area.y + lastY;
         }
 
-        if (m_x > dw - m_border->xIndent()) {
-            m_x = dw - m_border->xIndent();
+        // a window that is where it asked to be may span monitors
+        if (positioned && wm->isOnMonitor(m_x + m_w / 2, m_y + m_h / 2)) {
+            area.x = area.y = 0;
+            area.w = DisplayWidth(d, screen());
+            area.h = DisplayHeight(d, screen());
         }
 
-        if (m_y > dh - m_border->yIndent()) {
-            m_y = dh - m_border->yIndent();
+        if (m_x > area.x + area.w - m_border->xIndent()) {
+            m_x = area.x + area.w - m_border->xIndent();
         }
 
-        if (m_x < m_border->xIndent()) m_x = m_border->xIndent();
-        if (m_y < m_border->yIndent()) m_y = m_border->yIndent();
+        if (m_y > area.y + area.h - m_border->yIndent()) {
+            m_y = area.y + area.h - m_border->yIndent();
+        }
+
+        if (m_x < area.x + m_border->xIndent()) {
+            m_x = area.x + m_border->xIndent();
+        }
+        if (m_y < area.y + m_border->yIndent()) {
+            m_y = area.y + m_border->yIndent();
+        }
 
     } else {
         reshape = False;
@@ -1303,15 +1336,16 @@ void Client::kill()
 
 void Client::ensureVisible()
 {
-    int mx = DisplayWidth(display(), 0) - 1; // hack
-    int my = DisplayHeight(display(), 0) - 1;
     int px = m_x;
     int py = m_y;
-    
-    if (m_x + m_w > mx) m_x = mx - m_w;
-    if (m_y + m_h > my) m_y = my - m_h;
-    if (m_x < 0) m_x = 0;
-    if (m_y < 0) m_y = 0;
+    int xi = m_border->xIndent();
+    int yi = m_border->yIndent();
+
+    if (m_windowManager->isFullyVisible(m_x - xi, m_y - yi,
+                                        m_w + xi, m_h + yi)) return;
+
+    int w = m_w, h = m_h;       // only move, don't resize
+    fitInto(workArea(), m_x, m_y, w, h);
 
     if (m_x != px || m_y != py) {
 	m_border->moveTo(m_x, m_y);
@@ -1367,19 +1401,17 @@ void Client::maximise(int max)
 
     int w = (max == Horizontal || (max == Maximum && !m_isFullWidth));
     int h = (max == Vertical || (max == Maximum && !m_isFullHeight));
+    Area area = workArea();
 
     if (h) {
 	m_normalH = m_h;
 	m_normalY = m_y;
-	m_h = DisplayHeight(display(), windowManager()->screen())
-	      - m_border->yIndent() - 1;
-
+	m_h = area.h - m_border->yIndent() - 1;
     }
     if (w) {
 	m_normalW = m_w;
 	m_normalX = m_x;
-	m_w = DisplayWidth(display(), windowManager()->screen())
-	      - m_border->xIndent() - 1;
+	m_w = area.w - m_border->xIndent() - 1;
     }
 
     int dw, dh;
@@ -1387,18 +1419,18 @@ void Client::maximise(int max)
     fixResizeDimensions(m_w, m_h, dw, dh);
 
     if (h) {
-	if (m_h > m_normalH) {
-	    m_y -= (m_h - m_normalH);
-	    if (m_y < m_border->yIndent()) m_y = m_border->yIndent();
-	}
+	if (m_h > m_normalH) m_y -= (m_h - m_normalH);
+	if (m_y + m_h > area.y + area.h - 1) m_y = area.y + area.h - 1 - m_h;
+	if (m_y < area.y + m_border->yIndent())
+	    m_y = area.y + m_border->yIndent();
 	m_isFullHeight = True;
     }
     
     if (w) {
-        if (m_w > m_normalW) {
-	    m_x -= (m_w - m_normalW);
-	    if (m_x < m_border->xIndent()) m_x = m_border->xIndent();
-	}
+	if (m_w > m_normalW) m_x -= (m_w - m_normalW);
+	if (m_x + m_w > area.x + area.w - 1) m_x = area.x + area.w - 1 - m_w;
+	if (m_x < area.x + m_border->xIndent())
+	    m_x = area.x + m_border->xIndent();
 	m_isFullWidth = True;
     }
     

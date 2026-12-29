@@ -105,13 +105,15 @@ void WindowManager::eventButton(XButtonEvent *e, XEvent *ev)
 	}
 #endif
 
+	Area monitor = monitorArea(e->x_root, e->y_root);
+
 	if (e->button == CONFIG_CLIENTMENU_BUTTON && m_channelChangeTime == 0) {
 
 	    ClientMenu menu(this, (XEvent *)e);
 
-	} else if (e->x > DisplayWidth(display(), screen()) -
+	} else if (e->x_root > monitor.x + monitor.w -
 		   CONFIG_CHANNEL_CLICK_SIZE &&
-		   e->y < CONFIG_CHANNEL_CLICK_SIZE) {
+		   e->y_root < monitor.y + CONFIG_CHANNEL_CLICK_SIZE) {
 
 	    if (e->button == CONFIG_COMMANDMENU_BUTTON) {
 #if CONFIG_USE_CHANNEL_MENU	
@@ -676,8 +678,6 @@ void Client::move(XButtonEvent *e)
 	return;
     }
 
-    int mx = DisplayWidth (display(), windowManager()->screen()) - 1;
-    int my = DisplayHeight(display(), windowManager()->screen()) - 1;
     int xi = m_border->xIndent();
     int yi = m_border->yIndent();
     int ft = CONFIG_FRAME_THICKNESS;
@@ -750,13 +750,19 @@ void Client::move(XButtonEvent *e)
                     int bumpedh = 0, bumpedv = 0;
                     int bd = CONFIG_BUMP_DISTANCE;
 
-		    if (nx < x && nx <= 0 && nx > -bd) {
-                        nx = 0;
+                    // the edges are those of the monitor under the pointer
+                    Area a = m_windowManager->workArea(event.xbutton.x,
+                                                       event.xbutton.y);
+                    int mx = a.x + a.w - 1;
+                    int my = a.y + a.h - 1;
+
+		    if (nx < x && nx <= a.x && nx > a.x - bd) {
+                        nx = a.x;
                         bumpedh = 1;
                     }
 
-		    if (ny < y && ny <= 0 && ny > -bd) {
-                        ny = 0;
+		    if (ny < y && ny <= a.y && ny > a.y - bd) {
+                        ny = a.y;
                         bumpedv = 1;
                     }
 

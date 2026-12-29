@@ -19,33 +19,6 @@ int WindowManager::loop()
     return m_returnCode;
 }
 
-void WindowManager::screenChanged()
-{
-    int sw = DisplayWidth(m_display, m_screenNumber);
-    int sh = DisplayHeight(m_display, m_screenNumber);
-    fprintf(stderr, "wmx: new screen size %dx%d\n", sw, sh);
-
-    for (int i = 0; i < m_clients.count(); ++i) {
-        Client *c = m_clients.item(i);
-        if (c->type() == DockClient) continue;
-        Boolean changed = False;
-
-        if (c->m_w > sw) { c->m_w = sw - c->m_border->xIndent() - 1; changed = True; }
-        if (c->m_h > sh) { c->m_h = sh - c->m_border->yIndent() - 1; changed = True; }
-        if (c->m_x + c->m_w > sw) { c->m_x = sw - c->m_w; changed = True; }
-        if (c->m_y + c->m_h > sh) { c->m_y = sh - c->m_h; changed = True; }
-        if (c->m_x < 0) { c->m_x = 0; changed = True; }
-        if (c->m_y < 0) { c->m_y = 0; changed = True; }
-
-        if (changed) {
-            c->m_border->configure(c->m_x, c->m_y, c->m_w, c->m_h,
-                                   CWX | CWY | CWWidth | CWHeight, 0, True);
-            XResizeWindow(m_display, c->m_window, c->m_w, c->m_h);
-            c->sendConfigureNotify();
-        }
-    }
-}
-
 void WindowManager::dispatchEvent(XEvent *ev)
 {
     m_currentTime = CurrentTime;
@@ -567,6 +540,7 @@ void WindowManager::eventUnmap(XUnmapEvent *e)
 {
     Client *c = windowToClient(e->window);
     if (c) c->eventUnmap(e);
+    removeStrut(e->window);
 }
 
 
@@ -646,6 +620,8 @@ void WindowManager::eventCreate(XCreateWindowEvent *e)
 
 void WindowManager::eventDestroy(XDestroyWindowEvent *e)
 {
+    removeStrut(e->window);
+
     Client *c = windowToClient(e->window);
 
     if (c) {
@@ -832,6 +808,12 @@ void WindowManager::eventProperty(XPropertyEvent *e)
 {
     Client *c = windowToClient(e->window);
     if (c) c->eventProperty(e);
+
+    if ((e->atom == Atoms::netwm_winStrut ||
+         e->atom == Atoms::netwm_winStrutPartial) &&
+        (hasStrut(e->window) || (c && c->isNormal()))) {
+        updateStrut(e->window);
+    }
 }
 
 
@@ -884,6 +866,7 @@ void WindowManager::eventMap(XMapEvent *e)
     if (c) {
         c->eventMap(e);
     }
+    if (!c || c->window() == e->window) updateStrut(e->window);
 }
 
 

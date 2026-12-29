@@ -241,14 +241,17 @@ int Menu::getSelection()
 #endif
     int totalHeight = entryHeight * m_nItems + 13;
 
-    int mx = DisplayWidth (display(), screen()) - 1;
-    int my = DisplayHeight(display(), screen()) - 1;
+    // keep the menu on one monitor
+    Area monitor = isKeyboardMenu ? m_windowManager->pointerMonitorArea() :
+        m_windowManager->monitorArea(xbev->x, xbev->y);
+    int mx = monitor.x + monitor.w - 1;
+    int my = monitor.y + monitor.h - 1;
 
     int x, y;
 
     if (isKeyboardMenu) {
-	x = mx / 2 - maxWidth / 2;
-	y = my / 2 - totalHeight / 2;
+	x = monitor.x + (monitor.w - maxWidth) / 2;
+	y = monitor.y + (monitor.h - totalHeight) / 2;
     } else {
 
 	x = xbev->x - maxWidth/2;
@@ -256,9 +259,9 @@ int Menu::getSelection()
 
 	Boolean warp = False;
 
-	if (x < 0) {
-	    xbev->x -= x;
-	    x = 0;
+	if (x < monitor.x) {
+	    xbev->x += monitor.x - x;
+	    x = monitor.x;
 	    warp = True;
 	} else if (x + maxWidth >= mx) {
 	    xbev->x -= x + maxWidth - mx;
@@ -266,9 +269,9 @@ int Menu::getSelection()
 	    warp = True;
 	}
     
-	if (y < 0) {
-	    xbev->y -= y;
-	    y = 0;
+	if (y < monitor.y) {
+	    xbev->y += monitor.y - y;
+	    y = monitor.y;
 	    warp = True;
 	} else if (y + totalHeight >= my) {
 	    xbev->y -= y + totalHeight - my;
@@ -990,11 +993,13 @@ void ShowGeometry::update(int x, int y)
 #else
     int height = m_font[screen()]->ascent + m_font[screen()]->descent + 8;
 #endif
-    int mx = DisplayWidth (display(), screen()) - 1;
-    int my = DisplayHeight(display(), screen()) - 1;
+    Area monitor = m_windowManager->pointerMonitorArea();
+    int mx = monitor.w - 1;
+    int my = monitor.h - 1;
   
     XMoveResizeWindow(display(), m_window[screen()],
 
+		      monitor.x +
 #if CONFIG_GEOMETRY_X_POS < 0
 		      0
 #elif CONFIG_GEOMETRY_X_POS > 0
@@ -1003,6 +1008,7 @@ void ShowGeometry::update(int x, int y)
 		      (mx - width) / 2
 #endif
 		      ,
+		      monitor.y +
 #if CONFIG_GEOMETRY_X_POS < 0
 		      0
 #elif CONFIG_GEOMETRY_X_POS > 0

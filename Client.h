@@ -44,6 +44,12 @@ public:
     void moveOrResize(XButtonEvent *);
     void ensureVisible();	// make sure x, y are on-screen
 
+    // Monitors.C
+    Area workArea();            // of the monitor holding the window's centre
+    Boolean canBeRefitted();
+    void refit(int dx, int dy, const Area &);
+    void fitInto(const Area &, int &x, int &y, int &w, int &h);
+
     // These are the only accepted calls for feedback: the Manager
     // should *not* call directly into the Border
     void showFeedback();
