@@ -11,3 +11,6 @@ window_strut none
 sticky true
 skip_taskbar true
 decorations none
+# Some icons (Tailscale) ask for 200 pixels, which would blow up the tray.
+kludges force_icons_size
+max_geometry 10x1

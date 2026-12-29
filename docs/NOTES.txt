@@ -1,10 +1,8 @@
 WMX-ARCH: NOTES FOR THE NEXT SESSION
 ====================================
 Repo   : C:/Users/fiz/Documents/fun/random-asks/wmx   (branch wmx-arch)
-Plan   : C:/Users/fiz/Documents/fun/random-asks/wmx-plan.txt (not in the repo
-         yet; its "no code written" status line is out of date)
-Remote : https://github.com/fityanazizi/wmx - NOTHING PUSHED YET.
-         A push dry-run succeeded.
+Plan   : docs/PLAN.md
+Remote : https://github.com/fityanazizi/wmx, branch wmx-arch
 
 How the user wants to work: one step, report, pause, wait for "continue".
 Short time limits on every command; never leave one that can hang.
@@ -25,21 +23,30 @@ Done, tested in a VM only (never on the laptop):
   step 7  install.sh, run in the VM where all packages were already there:
           first run, second run, answering no, build failure, as root
 
-Written, but NOT run (only wmx-screenshot was run for real):
-  scripts/  systemd/  config/  session/
-  The scripts pass shellcheck. packages.txt was installed in the VM.
-
-Not done yet:
-  step 8  install.sh on a really fresh Arch in the VM, reboot, log in, test
-          the whole session, docs/PLAN.md, push
+  step 8  install.sh on the untouched Arch cloud image (153 packages), reboot,
+          LightDM login, the whole session. Seen working there:
+          - volume, mute, 100% cap, popups, screenshot, clipboard (real keys)
+          - Super+L and "loginctl lock-session" lock; a wrong password is
+            refused, the right one unlocks
+          - log out returns to the login screen; logging in again works
+          - wmx and the bar restart after a crash; 3 crashes start openbox
+          - keyring stores and returns a secret after login
+          - Terminal from the menu; Files, Firefox and arandr start (run
+            directly, not from the menu)
+          - wmx-display extend, mirror, external, laptop on two virtual
+            outputs, with an xrandr stand-in that renames them
+          - tray icons of nm-applet, udiskie, copyq, 9router and Tailscale
+          Fixed there: wmx-display failed in awk; the tray was missing from
+          the window list after a wmx restart; Tailscale's icon blew up the
+          tray or got lost (see 3).
 
 2. UNTESTED: CHECK ON THE LAPTOP
 --------------------------------
 Keys
-  [ ] Volume and mute really change the sound (wpctl), popup appears
+  [ ] Volume keys with the real sound card
   [ ] Brightness works without root; lowest step is not fully black
   [ ] The Fn keys send the expected key names (check with xev)
-  [ ] Super+L really locks; the lid / suspend locks too
+  [ ] The lid and suspend lock the screen
 Bar
   [ ] Battery field, and "+" while charging (the VM has no battery)
   [ ] Size and look at the laptop's real resolution; rotation by the script
@@ -52,20 +59,17 @@ Monitors
 Fullscreen
   [ ] YouTube, games, and the real Intel graphics (mpv and Firefox are OK)
 Menu
-  [ ] Suspend, Reboot, Power off, Lock, Log out (stand-ins used in the VM)
-  [ ] Terminal, Firefox, Files, arandr really start from it
+  [ ] Suspend, Reboot, Power off from the menu (stand-ins used in the VM)
   [ ] Opening it by touch or pen, and with the touchpad's right-click
-Session (never run)
-  [ ] LightDM login starts wmx-session; log out returns to the login screen
-  [ ] wmx restarts after a crash; 3 crashes in 30 s start openbox
-  [ ] All user services start and stop with the session
-  [ ] dunst popups, polkit password prompt, keyring unlocked at login
+Session
+  [ ] polkit accepts the right password (the prompt appears and refuses a
+      wrong one; the VM user has no admin rights, so it asked for root's)
   [ ] Battery warnings at 15% and 5% (assumes BAT0)
-Tray (never run)
-  [ ] Tailscale, 9router, network, Bluetooth, udiskie, copyq icons all appear,
-      react to clicks, are not duplicated, and follow rotation
-  [ ] 9router's tray protocol works through snixembed
-Theme (never seen)
+Tray
+  [ ] All icons still there after some logins (see "lost icons" in 3)
+  [ ] Icons react to clicks and follow rotation; Bluetooth icon (the VM has
+      no Bluetooth); Tailscale when logged in
+Theme (qt6ct, nemo and Firefox looked light in the VM)
   [ ] GTK 3/4 and Qt apps are light and use only the four colours
 
 
@@ -110,6 +114,18 @@ Theme (never seen)
 - yay comes from yay-bin (AUR), or is built from source if that fails. The
   build from source has not been needed, so not tested.
 
+- Lost icons: when snixembed adds an icon, stalonetray can lose it (a race;
+  Tailscale most often). wmx-bar works around it: it shrinks oversized icons,
+  docks lost ones again every 3 s, and if that fails 3 times restarts the tray.
+  STILL OPEN: in 1 of 19 sessions Tailscale was missing after 25 s without a
+  tray restart; cause unknown. By hand: systemctl --user restart wmx-tray
+- 9router listens on 0.0.0.0:20128, so other machines on the network can reach
+  it. "--host 127.0.0.1" in wmx-9router.service would keep it local.
+- wmx-tray and wmx-copyq show as "failed" after log out, because the X server
+  went away first. Harmless, cleared at the next login.
+- The VM's slow boot (80 s until SSH) comes from the cloud image waiting for
+  time synchronisation, not from install.sh.
+
 4. TEST SETUP (WINDOWS PC)
 --------------------------
 %TEMP%/wmx-cross  build.sh compiles everything on Windows (errors only;
@@ -118,6 +134,8 @@ Theme (never seen)
                   command in it. Both are in TEMP: a cleanup would delete them.
   t1 keys, t2 screenshots, t3+t4 monitors, t5+t7 fullscreen, t10 menu,
   t12 keys / t12 bar, t13 tray icons, t14 window groups,
+  t16-t37 real session on :0 (startf.sh boots fresh.qcow2, mon.py types and
+  takes screenshots), t35 repeats the session and counts lost icons
   t15 install.sh (needs ~/inst and its log from a first run)
 - Never run two of them at once: each one restarts the X server.
 - Run t3 and t4 in the same ./vm call.

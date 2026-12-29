@@ -26,6 +26,7 @@
 
 static Display *dpy;
 static Window root, bar, tray;
+static Atom traySelection;
 static int randrEvent;
 static XftFont *font;
 static XftDraw *draw;
@@ -252,6 +253,94 @@ static void findTray(void)
     tray = found;
 }
 
+/*
+ * Icons bridged by snixembed can stay at their original size (Tailscale: 200
+ * pixels), so that only an empty part shows. Shrink them to their slot.
+ */
+static void fitIcons(void)
+{
+    Window ignored, *slots, *icons;
+    unsigned int nSlots, nIcons;
+    XWindowAttributes slot, icon;
+
+    if (!tray || !XQueryTree(dpy, tray, &ignored, &ignored, &slots, &nSlots))
+        return;
+
+    for (unsigned int i = 0; i < nSlots; ++i) {
+        if (!XGetWindowAttributes(dpy, slots[i], &slot) || slot.width <= 1 ||
+            !XQueryTree(dpy, slots[i], &ignored, &ignored, &icons, &nIcons))
+            continue;
+        for (unsigned int j = 0; j < nIcons; ++j)
+            if (XGetWindowAttributes(dpy, icons[j], &icon) &&
+                (icon.width > slot.width || icon.height > slot.height))
+                XResizeWindow(dpy, icons[j], slot.width, slot.height);
+        if (icons) XFree(icons);
+    }
+    if (slots) XFree(slots);
+}
+
+/*
+ * The tray sometimes loses an icon while it is being added. The icon is then
+ * an unmapped top-level window that still asks to be shown; dock it again.
+ * If that keeps failing the tray has a stale entry for it, and only a new tray
+ * helps: disconnect it once per icon, and systemd starts it again.
+ */
+static void redockIcons(void)
+{
+    Atom info = XInternAtom(dpy, "_XEMBED_INFO", False);
+    Window owner = XGetSelectionOwner(dpy, traySelection);
+    Window ignored, *windows, lost = None;
+    unsigned int n;
+    static Window lastLost, gaveUp;
+    static int tries;
+
+    if (!owner || !XQueryTree(dpy, root, &ignored, &ignored, &windows, &n))
+        return;
+
+    for (unsigned int i = 0; i < n; ++i) {
+        XWindowAttributes attr;
+        Atom type;
+        int format;
+        unsigned long count, left;
+        unsigned char *data = NULL;
+
+        if (!XGetWindowAttributes(dpy, windows[i], &attr) ||
+            attr.map_state != IsUnmapped ||
+            XGetWindowProperty(dpy, windows[i], info, 0, 2, False, info,
+                               &type, &format, &count, &left, &data) != Success)
+            continue;
+
+        /* The second value holds the flags, bit 0 is XEMBED_MAPPED. */
+        if (data && format == 32 && count == 2 &&
+            (((unsigned long *)data)[1] & 1)) {
+            XEvent e;
+            memset(&e, 0, sizeof(e));
+            e.xclient.type = ClientMessage;
+            e.xclient.window = owner;
+            e.xclient.message_type =
+                XInternAtom(dpy, "_NET_SYSTEM_TRAY_OPCODE", False);
+            e.xclient.format = 32;
+            e.xclient.data.l[0] = CurrentTime;
+            e.xclient.data.l[1] = 0;    /* SYSTEM_TRAY_REQUEST_DOCK */
+            e.xclient.data.l[2] = (long)windows[i];
+            XSendEvent(dpy, owner, False, NoEventMask, &e);
+            if (!lost && windows[i] != gaveUp) lost = windows[i];
+        }
+        if (data) XFree(data);
+    }
+    if (windows) XFree(windows);
+
+    tries = lost && lost == lastLost ? tries + 1 : 0;
+    lastLost = lost;
+    if (tries >= 3) {
+        fprintf(stderr, "wmx-bar: icon 0x%lx stays lost, restarting the tray\n",
+                lost);
+        gaveUp = lost;
+        tries = 0;
+        XKillClient(dpy, owner);
+    }
+}
+
 /* Put the tray in the corner again if it has moved, grown or shrunk. */
 static void placeTray(void)
 {
@@ -291,6 +380,7 @@ int main(void)
     Atom type;
     int screen, errorBase;
     time_t drawn = 0;
+    char name[32];
 
     if (!(dpy = XOpenDisplay(NULL))) {
         fprintf(stderr, "wmx-bar: can't open display\n");
@@ -337,6 +427,8 @@ int main(void)
     place();
     XLowerWindow(dpy, bar);
     XMapWindow(dpy, bar);
+    snprintf(name, sizeof(name), "_NET_SYSTEM_TRAY_S%d", DefaultScreen(dpy));
+    traySelection = XInternAtom(dpy, name, False);
     findTray();
     placeTray();
 
@@ -375,6 +467,8 @@ int main(void)
             drawn = time(NULL);
             updateText();
             if (tray) placeTray();
+            fitIcons();
+            if (drawn % 3 == 0) redockIcons();
             paint = True;
         }
         if (paint) redraw();

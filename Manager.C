@@ -722,6 +722,9 @@ void WindowManager::scanInitialWindows()
 
         XFree((void *)wins);
     }
+
+    // The last window found was not in m_clients yet when it was raised.
+    netwmUpdateWindowList();
 }
 
 
