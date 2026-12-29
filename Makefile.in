@@ -21,7 +21,10 @@ OBJECTS	= Border.o Buttons.o Channel.o Client.o Config.o Events.o Main.o Manager
 .C.o:
 	$(CCC) -c $(CXXFLAGS) $<
 
-all:	wmx
+all:	wmx bar/wmx-bar
+
+bar/wmx-bar:	bar/wmx-bar.c
+	$(CC) -O2 -Wall -Wextra @XFT_CFLAGS@ -o $@ bar/wmx-bar.c $(LDFLAGS) @XFT_LIBS@ -lXrandr -lX11
 
 wmx:	$(OBJECTS)
 	test -f wmx && mv -f wmx wmx.old || true
@@ -36,7 +39,7 @@ clean:
 	rm -f *.o core
 
 distclean: clean
-	rm -f wmx wmx.old *~ *.bak *.org *.orig config.* Makefile
+	rm -f wmx wmx.old bar/wmx-bar *~ *.bak *.org *.orig config.* Makefile
 
 install:
 	-mv -f @bindir@/wmx @bindir@/wmx.old
@@ -44,6 +47,7 @@ install:
 	-chmod 0755 @bindir@/wmx
 	-chown root:wheel @bindir@/wmx
 	-rm -f @bindir@/wmx.old
+	install -m 0755 bar/wmx-bar @bindir@/wmx-bar
 
 install-rpm:
 	mkdir -p $(DESTDIR)/usr/bin/

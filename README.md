@@ -52,6 +52,9 @@ sudo cp wmx /usr/local/bin/wmx
 ## Notes
 
 - Super+F toggles fullscreen; apps can also ask for it themselves (F11 in a browser)
+- Super+1..9 or Super+Left/Right changes workspace; add Shift to take the window along. The last workspace is always an empty one
+- Window groups moved from Super+number to Super+Alt+number
+- `wmx-bar` shows workspace, time, date, CPU, memory and battery at the bottom of the primary monitor
 - Right-click on the desktop opens a menu read from `~/.wmx-menu` (`Label:command` per line)
 - Runtime options (colors, focus) are set via symlink at `~/.wmx/options`
 - Keybindings and other compile-time config are in `Config.h`
