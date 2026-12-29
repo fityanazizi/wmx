@@ -1,0 +1,10 @@
+[Unit]
+Description=wmx desktop session
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Wants=dunst.service wmx-polkit.service wmx-bar.service
+Wants=wmx-tray.service wmx-snixembed.service
+Wants=wmx-nm-applet.service wmx-blueman.service wmx-udiskie.service
+Wants=wmx-copyq.service wmx-tailscale.service wmx-9router.service
+Wants=wmx-display-watch.service wmx-battery.timer

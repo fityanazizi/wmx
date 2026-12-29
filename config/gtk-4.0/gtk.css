@@ -1,0 +1,12 @@
+/* libadwaita light with dark grey instead of the blue accent. */
+@define-color accent_color #555555;
+@define-color accent_bg_color #555555;
+@define-color accent_fg_color #ffffff;
+@define-color theme_selected_bg_color #555555;
+@define-color theme_selected_fg_color #ffffff;
+
+:root {
+    --accent-color: #555555;
+    --accent-bg-color: #555555;
+    --accent-fg-color: #ffffff;
+}

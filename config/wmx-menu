@@ -1,0 +1,10 @@
+# Right-click menu of wmx, read each time it opens.
+# Format: "Label:command". Lines starting with # are ignored.
+# @display and @power open the built-in submenus.
+Terminal:alacritty
+Firefox:firefox
+Files:nemo
+Display...:@display
+Restart wmx:pkill -HUP -x wmx
+Lock:loginctl lock-session
+Power...:@power

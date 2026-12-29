@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=wmx
+Comment=wmx window manager with bar, tray and notifications
+Exec=/usr/local/bin/wmx-session
+TryExec=/usr/local/bin/wmx-session
+Type=Application
+DesktopNames=wmx

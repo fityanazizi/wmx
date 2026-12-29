@@ -1,0 +1,13 @@
+# Installed to ~/.config/stalonetray/stalonetrayrc
+# wmx-bar keeps the tray in the bottom-right corner of the primary monitor.
+geometry 1x1-0-0
+grow_gravity E
+icon_gravity E
+icon_size 24
+slot_size 24
+background "#cccccc"
+window_type dock
+window_strut none
+sticky true
+skip_taskbar true
+decorations none

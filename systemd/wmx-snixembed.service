@@ -1,0 +1,10 @@
+[Unit]
+Description=Bridge from StatusNotifierItem icons to the tray
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/snixembed --fork
+Restart=on-failure
+RestartSec=2

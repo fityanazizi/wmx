@@ -1,0 +1,67 @@
+#!/bin/bash
+# wmx-session - X session entry point, started by the display manager.
+# Keeps wmx running; exit code 0 from wmx means "log out".
+
+wmx=/usr/local/bin/wmx
+state=${XDG_STATE_HOME:-$HOME/.local/state}/wmx
+log=$state/wmx.log
+max_crashes=3
+crash_window=30
+
+export XDG_CURRENT_DESKTOP=wmx
+export QT_QPA_PLATFORMTHEME=qt6ct
+export PATH="$PATH:/usr/local/bin:$HOME/.local/bin"
+
+mkdir -p "$state"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+exec >"$log" 2>&1
+
+say() { echo "wmx-session: $(date '+%F %T') $*"; }
+
+cleanup() {
+    systemctl --user stop wmx-session.target
+    [ -n "$lock_pid" ] && kill "$lock_pid" 2>/dev/null
+}
+trap cleanup EXIT
+trap 'exit 0' HUP INT TERM
+
+say "starting"
+dbus-update-activation-environment --systemd \
+    DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME PATH
+xsetroot -solid "#cccccc" -cursor_name left_ptr
+xset s 600 600
+
+# Runs here, not as a service, so it belongs to the login session.
+xss-lock --transfer-sleep-lock -- i3lock --nofork -c 555555 &
+lock_pid=$!
+
+# Clears units left "failed" by an earlier session.
+systemctl --user reset-failed 2>/dev/null
+systemctl --user start --no-block wmx-session.target
+
+crashes=()
+while :; do
+    "$wmx"
+    code=$?
+    if [ "$code" -eq 0 ]; then
+        say "wmx exited normally, logging out"
+        break
+    fi
+
+    now=$(date +%s)
+    recent=()
+    for t in "${crashes[@]}"; do
+        [ $((now - t)) -lt "$crash_window" ] && recent+=("$t")
+    done
+    crashes=("${recent[@]}" "$now")
+    say "wmx exited with code $code (${#crashes[@]} within ${crash_window}s)"
+
+    if [ "${#crashes[@]}" -ge "$max_crashes" ]; then
+        say "wmx keeps crashing, starting openbox instead"
+        notify-send -u critical "wmx keeps crashing" \
+            "Running openbox instead. Log: $log" &
+        openbox
+        break
+    fi
+    sleep 1
+done

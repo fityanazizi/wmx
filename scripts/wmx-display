@@ -1,0 +1,82 @@
+#!/bin/bash
+# wmx-display extend|mirror|laptop|external
+# wmx-display watch    turn the laptop screen back on when the only
+#                      active external monitor is unplugged
+
+detect() {
+    local state
+    state=$(xrandr --query)
+    int=$(awk '$2 == "connected" && $1 ~ /^(eDP|LVDS|DSI)/ { print $1; exit }' <<<"$state")
+    ext=$(awk -v int="$int" '$2 == "connected" && $1 != int { print $1; exit }' <<<"$state")
+    # Connected outputs that currently show a picture ("1920x1200+0+0").
+    active=$(awk '$2 == "connected" && / [0-9]+x[0-9]+\+/ { print $1 }' <<<"$state")
+    # Unplugged outputs that still hold a mode.
+    stale=$(awk '$2 == "disconnected" && / [0-9]+x[0-9]+\+/ { print $1 }' <<<"$state")
+}
+
+# Highest resolution that both outputs offer.
+common_mode() {
+    xrandr --query | awk -v a="$int" -v b="$ext" '
+        /^[^ ]/ { cur = $1; next }
+        $1 ~ /^[0-9]+x[0-9]+$/ {
+            if (cur == a) in_a[$1] = 1
+            if (cur == b) in_b[$1] = 1
+        }
+        END {
+            for (m in in_a) if (m in in_b) {
+                split(m, d, "x")
+                if (d[1] * d[2] > best) { best = d[1] * d[2]; mode = m }
+            }
+            print mode
+        }'
+}
+
+case "$1" in
+    extend|mirror|laptop|external) ;;
+    watch)
+        udevadm monitor --udev --subsystem-match=drm | while read -r line; do
+            [[ $line == UDEV*change* ]] || continue
+            sleep 2
+            detect
+            for o in $stale; do xrandr --output "$o" --off; done
+            if [ -n "$int" ] && [ -z "$active" ]; then
+                xrandr --output "$int" --auto --primary
+            fi
+        done
+        exit 1 ;;   # the monitor ended; systemd restarts us
+    *)  echo "usage: wmx-display extend|mirror|laptop|external|watch" >&2
+        exit 2 ;;
+esac
+
+detect
+if [ -z "$int" ]; then
+    notify-send "Display" "No built-in screen found, nothing changed"
+    exit 1
+fi
+if [ -z "$ext" ] && [ "$1" != laptop ]; then
+    notify-send "Display" "No external monitor connected"
+    exit 1
+fi
+
+case "$1" in
+    extend)
+        xrandr --output "$int" --auto --primary \
+               --output "$ext" --auto --right-of "$int" ;;
+    mirror)
+        mode=$(common_mode)
+        if [ -n "$mode" ]; then
+            xrandr --output "$int" --mode "$mode" --primary \
+                   --output "$ext" --mode "$mode" --same-as "$int"
+        else
+            xrandr --output "$int" --auto --primary \
+                   --output "$ext" --auto --same-as "$int"
+        fi ;;
+    laptop)
+        if [ -n "$ext" ]; then
+            xrandr --output "$int" --auto --primary --output "$ext" --off
+        else
+            xrandr --output "$int" --auto --primary
+        fi ;;
+    external)
+        xrandr --output "$ext" --auto --primary --output "$int" --off ;;
+esac || notify-send -u critical "Display" "xrandr could not apply '$1'"

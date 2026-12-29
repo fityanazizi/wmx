@@ -1,0 +1,111 @@
+WMX-ARCH: NOTES FOR THE NEXT SESSION
+====================================
+Repo   : C:/Users/fiz/Documents/fun/random-asks/wmx   (branch wmx-arch)
+Plan   : C:/Users/fiz/Documents/fun/random-asks/wmx-plan.txt (not in the repo
+         yet; its "no code written" status line is out of date)
+Remote : https://github.com/fityanazizi/wmx - NOTHING PUSHED YET.
+         A push dry-run succeeded.
+
+How the user wants to work: one step, report, pause, wait for "continue".
+Short time limits on every command; never leave one that can hang.
+Say plainly what was compiled, VM-tested or untested.
+
+
+1. STATE
+--------
+Done, tested in a VM only (never on the laptop):
+  step 1  media, screenshot and lock keys
+  step 2  multi-monitor support, space reserved for bars (Monitors.C)
+  step 3  fullscreen (Super+F, F11, apps) and _NET_WM_STATE
+  step 4  right-click menu with Display and Power submenus
+
+Written, but NOT run (only wmx-screenshot was run for real):
+  scripts/  systemd/  config/  session/
+  The scripts pass shellcheck. packages.txt was installed in the VM.
+
+Not written yet:
+  step 5  workspace indicator and easier switching
+  step 6  bar/wmx-bar.c (clock, date, cpu, memory, battery)
+  step 7  install.sh (fresh Arch, yay, packages, build, configs, LightDM)
+  step 8  docs/PLAN.md, full run in the VM, push
+
+So this CANNOT BE INSTALLED AS A DESKTOP YET. wmx alone can be:
+  ./configure && make && sudo install -m755 wmx /usr/local/bin/wmx
+Keep the old binary (sudo cp /usr/local/bin/wmx /usr/local/bin/wmx.good).
+Without the scripts in /usr/local/bin, the volume, brightness and screenshot
+keys and the Display items do nothing.
+
+
+2. UNTESTED: CHECK ON THE LAPTOP
+--------------------------------
+Keys
+  [ ] Volume and mute really change the sound (wpctl), popup appears
+  [ ] Brightness works without root; lowest step is not fully black
+  [ ] The Fn keys send the expected key names (check with xev)
+  [ ] Super+L really locks; the lid / suspend locks too
+Monitors
+  [ ] A real external monitor: extend, mirror, laptop only, external only
+  [ ] Unplugging in "external only" turns the laptop screen back on
+  [ ] The auto-rotate script, alone and with an external monitor
+  [ ] autorandr does not fight the auto-rotate script
+  [ ] Touch and pen stay mapped to the laptop screen
+Fullscreen
+  [ ] YouTube, games, and the real Intel graphics (mpv and Firefox are OK)
+Menu
+  [ ] Suspend, Reboot, Power off, Lock, Log out (stand-ins used in the VM)
+  [ ] Terminal, Firefox, Files, arandr really start from it
+  [ ] Opening it by touch or pen, and with the touchpad's right-click
+Session (never run)
+  [ ] LightDM login starts wmx-session; log out returns to the login screen
+  [ ] wmx restarts after a crash; 3 crashes in 30 s start openbox
+  [ ] All user services start and stop with the session
+  [ ] dunst popups, polkit password prompt, keyring unlocked at login
+  [ ] Battery warnings at 15% and 5% (assumes BAT0)
+Tray (never run)
+  [ ] Tailscale, 9router, network, Bluetooth, udiskie, copyq icons all appear,
+      react to clicks, are not duplicated, and follow rotation
+  [ ] 9router's tray protocol works through snixembed
+Theme (never seen)
+  [ ] GTK 3/4 and Qt apps are light and use only the four colours
+
+
+3. COMMENTS
+-----------
+- Menu: ~/.wmx-menu is read on every open, no restart needed. A line is
+  "Label:command", split at the first colon. @display and @power are the
+  built-in submenus; their items are in Menu.C (rootMenuDisplay/Power).
+- RootMenu has its own event loop instead of a flag in Menu::getSelection(),
+  as the plan said, so the left and middle menus keep their old code.
+  While it is open, wmx keeps handling other windows' events.
+- While the menu is open the keyboard and mouse are grabbed, so media keys and
+  Super+L do nothing until it closes. An open menu should also stop the idle
+  lock from locking (i3lock needs the same grab). Not tested. A fix could be
+  to close the menu after some time without input.
+- "Restart wmx" and "Log out" use pkill -x wmx. Restart needs wmx to have been
+  started by its full path, which wmx-session does.
+- "Log out" ends wmx with exit code 0, which wmx-session treats as logout.
+- CONFIG_MENU_FONT is now Cascadia Code, for every wmx menu.
+- The menus keep wmx's own colours, including the paper texture.
+- Maximised windows cover the desktop, so the menu can't be reached then. A
+  key to open it would be a small addition.
+- wmx prints a line to its log on every click ("client ... furniture?"). Old
+  debug output, harmless, could be removed.
+- README "Build" lists packages wmx does not need; packages.txt is right.
+- stalonetrayrc expects wmx-bar to put the tray in the bottom-right corner of
+  the primary monitor. The bar has to implement that.
+- install.sh must: install base-devel and git itself, replace @HOME@ in
+  config/qt6ct/qt6ct.conf, install config/wmx-menu as ~/.wmx-menu, and put
+  9router at ~/.local/bin/9router.
+
+
+4. TEST SETUP (WINDOWS PC)
+--------------------------
+%TEMP%/wmx-cross  build.sh compiles everything on Windows (errors only;
+                  WARN=warning shows warnings)
+%TEMP%/wmx-vm     start.sh boots the Arch VM (about 50 s), ./vm 'cmd' runs a
+                  command in it. Both are in TEMP: a cleanup would delete them.
+  t1 keys, t2 screenshots, t3+t4 monitors, t5+t7 fullscreen, t10 menu
+- Run t3 and t4 in the same ./vm call.
+- After t3 the first layout change back to "extended" can fail inside xrandr
+  itself (BadMatch), leaving the external at x=800. t5's first run then
+  reports wrong results for the external monitor; run t5 again. Not a wmx bug.

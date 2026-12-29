@@ -1,0 +1,9 @@
+[Unit]
+Description=Recover the laptop screen when a monitor is unplugged
+PartOf=wmx-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/local/bin/wmx-display watch
+Restart=on-failure
+RestartSec=2

@@ -1,0 +1,25 @@
+#!/bin/sh
+# wmx-screenshot screen|area|window - save, copy to the clipboard, notify
+
+pictures=$(xdg-user-dir PICTURES 2>/dev/null)
+# Without a user-dirs config xdg-user-dir answers $HOME.
+[ "$pictures" = "$HOME" ] && pictures=
+dir=${pictures:-$HOME/Pictures}/Screenshots
+file=$dir/$(date +%Y-%m-%d_%H-%M-%S).png
+mkdir -p "$dir" || exit 1
+
+case "$1" in
+    screen) maim "$file" ;;
+    area)   maim -s "$file" ;;
+    window) maim -i "$(xdotool getactivewindow)" "$file" ;;
+    *)      echo "usage: wmx-screenshot screen|area|window" >&2; exit 2 ;;
+esac
+
+# Cancelling the area selection also ends up here.
+if [ ! -s "$file" ]; then
+    rm -f "$file"
+    exec notify-send -u low "Screenshot cancelled"
+fi
+
+xclip -selection clipboard -t image/png "$file"
+notify-send -u low "Screenshot saved" "$file"

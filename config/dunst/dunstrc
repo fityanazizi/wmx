@@ -1,0 +1,49 @@
+# Installed to ~/.config/dunst/dunstrc
+[global]
+    monitor = 0
+    follow = none
+    width = (200, 360)
+    height = (0, 300)
+    origin = top-right
+    offset = (16, 16)
+    notification_limit = 5
+    padding = 10
+    horizontal_padding = 12
+    gap_size = 6
+    frame_width = 1
+    frame_color = "#000000"
+    corner_radius = 0
+    separator_color = frame
+    font = Cascadia Code 11
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    word_wrap = yes
+    show_age_threshold = 60
+    icon_position = left
+    max_icon_size = 48
+    progress_bar = true
+    progress_bar_height = 8
+    progress_bar_frame_width = 1
+    progress_bar_corner_radius = 0
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_all
+    mouse_right_click = close_current
+
+[urgency_low]
+    background = "#ffffff"
+    foreground = "#000000"
+    highlight = "#555555"
+    timeout = 4
+
+[urgency_normal]
+    background = "#ffffff"
+    foreground = "#000000"
+    highlight = "#555555"
+    timeout = 8
+
+[urgency_critical]
+    background = "#555555"
+    foreground = "#ffffff"
+    highlight = "#ffffff"
+    timeout = 0

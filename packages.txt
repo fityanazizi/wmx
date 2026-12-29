@@ -1,0 +1,93 @@
+# Packages installed by install.sh (Arch core/extra). One group per block.
+
+# X server, graphics and sound firmware
+xorg-server
+xorg-xinit
+xorg-xset
+xorg-xsetroot
+xorg-xrdb
+xorg-xrandr
+xorg-xinput
+xorg-xprop
+xf86-input-libinput
+mesa
+vulkan-intel
+intel-media-driver
+sof-firmware
+
+# Libraries wmx and wmx-bar link against
+libx11
+libxext
+libxft
+libxpm
+libxmu
+libsm
+libice
+libxcomposite
+libxrandr
+libxrender
+fontconfig
+freetype2
+
+# Session: login screen, fallback WM, notifications, polkit agent, lock
+lightdm
+lightdm-gtk-greeter
+openbox
+dunst
+libnotify
+polkit
+mate-polkit
+i3lock
+xss-lock
+
+# Screenshots, clipboard, brightness
+maim
+xclip
+xdotool
+copyq
+brightnessctl
+
+# Sound
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Tray and what lives in it
+stalonetray
+snixembed
+networkmanager
+network-manager-applet
+bluez
+bluez-utils
+blueman
+tailscale
+udiskie
+udisks2
+
+# File pickers, default apps, keyring
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-utils
+xdg-user-dirs
+gnome-keyring
+libsecret
+
+# Displays
+arandr
+autorandr
+
+# Theme and fonts
+qt6ct
+gnome-themes-extra
+adwaita-icon-theme
+ttf-cascadia-code
+noto-fonts
+noto-fonts-emoji
+
+# Apps
+alacritty
+firefox
+nemo
+nodejs
+npm

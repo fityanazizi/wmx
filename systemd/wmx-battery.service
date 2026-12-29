@@ -1,0 +1,6 @@
+[Unit]
+Description=Battery warning check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wmx-battery

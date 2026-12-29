@@ -1,0 +1,9 @@
+[Unit]
+Description=Bottom text bar
+PartOf=wmx-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/local/bin/wmx-bar
+Restart=on-failure
+RestartSec=2

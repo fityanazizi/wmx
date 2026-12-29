@@ -1,0 +1,9 @@
+[Unit]
+Description=Clipboard history
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service wmx-snixembed.service
+
+[Service]
+ExecStart=/usr/bin/copyq
+Restart=on-failure
+RestartSec=2

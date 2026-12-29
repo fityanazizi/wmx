@@ -1,0 +1,9 @@
+[Unit]
+Description=Password dialogs (polkit agent)
+PartOf=wmx-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/lib/mate-polkit/polkit-mate-authentication-agent-1
+Restart=on-failure
+RestartSec=2

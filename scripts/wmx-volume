@@ -1,0 +1,31 @@
+#!/bin/sh
+# wmx-volume up|down|mute|mic-mute
+
+sink=@DEFAULT_AUDIO_SINK@
+source=@DEFAULT_AUDIO_SOURCE@
+
+case "$1" in
+    up)       wpctl set-mute $sink 0; wpctl set-volume -l 1.0 $sink 5%+ ;;
+    down)     wpctl set-volume $sink 5%- ;;
+    mute)     wpctl set-mute $sink toggle ;;
+    mic-mute) wpctl set-mute $source toggle ;;
+    *)        echo "usage: wmx-volume up|down|mute|mic-mute" >&2; exit 2 ;;
+esac || { notify-send -u critical "Volume" "No audio device"; exit 1; }
+
+if [ "$1" = mic-mute ]; then
+    case "$(wpctl get-volume $source)" in
+        *MUTED*) text="Microphone off" ;;
+        *)       text="Microphone on" ;;
+    esac
+    exec dunstify -u low -t 1200 -h string:x-dunst-stack-tag:mic "$text"
+fi
+
+# Output looks like "Volume: 0.45" or "Volume: 0.45 [MUTED]".
+out=$(wpctl get-volume $sink)
+value=$(echo "$out" | awk '{ printf "%d", $2 * 100 + 0.5 }')
+case "$out" in
+    *MUTED*) text="Volume $value% (muted)" ;;
+    *)       text="Volume $value%" ;;
+esac
+exec dunstify -u low -t 1200 -h string:x-dunst-stack-tag:volume \
+    -h "int:value:$value" "$text"

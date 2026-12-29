@@ -1,0 +1,9 @@
+[Unit]
+Description=Bluetooth tray icon
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service wmx-snixembed.service
+
+[Service]
+ExecStart=/usr/bin/blueman-applet
+Restart=on-failure
+RestartSec=2

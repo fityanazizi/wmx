@@ -1,0 +1,9 @@
+[Unit]
+Description=System tray
+PartOf=wmx-session.target
+After=graphical-session-pre.target
+
+[Service]
+ExecStart=/usr/bin/stalonetray -c %h/.config/stalonetray/stalonetrayrc
+Restart=on-failure
+RestartSec=2

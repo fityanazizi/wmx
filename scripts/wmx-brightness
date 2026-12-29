@@ -1,0 +1,12 @@
+#!/bin/sh
+# wmx-brightness up|down
+
+case "$1" in
+    up)   brightnessctl -q -c backlight set 5%+ ;;
+    down) brightnessctl -q -c backlight -n1 set 5%- ;;   # never fully black
+    *)    echo "usage: wmx-brightness up|down" >&2; exit 2 ;;
+esac || { notify-send -u critical "Brightness" "Cannot change it"; exit 1; }
+
+value=$(brightnessctl -m -c backlight | head -n1 | cut -d, -f4 | tr -d %)
+exec dunstify -u low -t 1200 -h string:x-dunst-stack-tag:brightness \
+    -h "int:value:$value" "Brightness $value%"

@@ -1,0 +1,28 @@
+#!/bin/bash
+# wmx-battery - one warning at 15% and one at 5%; run by a systemd timer
+
+flag=${XDG_RUNTIME_DIR:-/tmp}/wmx-battery.level
+
+for bat in /sys/class/power_supply/BAT*; do
+    [ -r "$bat/capacity" ] || continue
+    capacity=$(<"$bat/capacity")
+    status=$(<"$bat/status")
+    break
+done
+[ -n "$capacity" ] || exit 0
+
+if [ "$status" != Discharging ] || [ "$capacity" -gt 15 ]; then
+    rm -f "$flag"
+    exit 0
+fi
+
+last=100
+[ -r "$flag" ] && last=$(<"$flag")
+
+if [ "$capacity" -le 5 ] && [ "$last" -gt 5 ]; then
+    notify-send -u critical "Battery critical: $capacity%" "Plug in now."
+    echo 5 >"$flag"
+elif [ "$capacity" -le 15 ] && [ "$last" -gt 15 ]; then
+    notify-send -u normal "Battery low: $capacity%"
+    echo 15 >"$flag"
+fi

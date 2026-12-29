@@ -1,0 +1,9 @@
+[Unit]
+Description=Tailscale tray icon
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service wmx-snixembed.service
+
+[Service]
+ExecStart=/usr/bin/tailscale systray
+Restart=on-failure
+RestartSec=2

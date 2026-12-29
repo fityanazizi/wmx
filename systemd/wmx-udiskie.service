@@ -1,0 +1,9 @@
+[Unit]
+Description=USB automount and tray icon
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service wmx-snixembed.service wmx-polkit.service
+
+[Service]
+ExecStart=/usr/bin/udiskie --smart-tray
+Restart=on-failure
+RestartSec=2

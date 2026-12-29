@@ -1,0 +1,10 @@
+[Unit]
+Description=9router with tray icon
+PartOf=wmx-session.target
+After=graphical-session-pre.target wmx-tray.service wmx-snixembed.service
+ConditionPathExists=%h/.local/bin/9router
+
+[Service]
+ExecStart=%h/.local/bin/9router --tray --skip-update
+Restart=on-failure
+RestartSec=2
