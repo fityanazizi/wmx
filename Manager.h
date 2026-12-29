@@ -273,6 +273,7 @@ private:
     void eventKeyPress(XKeyEvent *);
 
     void grabCommandKeys();
+    Boolean handleChannelKey(XKeyEvent *, KeySym);
     Boolean handleCommandKey(XKeyEvent *, KeySym);
     unsigned int m_lastReleasedKey; // these two detect auto-repeat
     Time m_lastReleaseTime;

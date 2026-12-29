@@ -428,7 +428,10 @@ private:
 // + a number key that group is cleared of all windows.
 
 #define CONFIG_GROUPS             True
-#define CONFIG_GROUP_ADD          ControlMask  
+// CONFIG_GROUP_MASK is needed for all of these, as the modifier and a number
+// on their own change channel.
+#define CONFIG_GROUP_MASK         Mod1Mask
+#define CONFIG_GROUP_ADD          ControlMask
 #define CONFIG_GROUP_REMOVE_ALL   ShiftMask
 
 // Set CLOCK if you want wmx to display a clock permanently in the

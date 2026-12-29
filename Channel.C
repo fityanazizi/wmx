@@ -196,9 +196,9 @@ void WindowManager::checkChannel(int ch)
 
     --m_channels;
 
-    netwmUpdateChannelList();
-
     if (m_currentChannel > m_channels) m_currentChannel = m_channels;
+
+    netwmUpdateChannelList();
 
     checkChannel(ch - 1);
 }
@@ -220,7 +220,7 @@ void WindowManager::gotoChannel(int channel, Client *push)
     if (channel > 0 && channel <= m_channels) {
 
 	while (m_currentChannel != channel) {
-	    if (m_channels < channel) {
+	    if (m_currentChannel < channel) {
 		flipChannel(False, False, True, push);
 	    } else {
 		flipChannel(False, True, True, push);

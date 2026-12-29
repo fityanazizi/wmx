@@ -304,59 +304,59 @@ void Client::manage(Boolean mapped)
 
 		// both caps-lock and num-lock
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_REMOVE_ALL|
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_REMOVE_ALL|
 			 LockMask|Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_ADD|
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_ADD|
 			 LockMask|Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|LockMask|Mod2Mask,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|LockMask|Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 
 		// only caps-lock
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_REMOVE_ALL|
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_REMOVE_ALL|
 			 LockMask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_ADD|LockMask,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_ADD|LockMask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|LockMask,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|LockMask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		// only num-lock
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_REMOVE_ALL|
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_REMOVE_ALL|
 			 Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_ADD|Mod2Mask,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_ADD|Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|Mod2Mask,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|Mod2Mask,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		// no locks
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_REMOVE_ALL,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_REMOVE_ALL,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask()|CONFIG_GROUP_ADD,
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK|CONFIG_GROUP_ADD,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 		XGrabKey(display(), keycode,
-			 m_windowManager->altModMask(),
+			 m_windowManager->altModMask()|CONFIG_GROUP_MASK,
 			 m_window, True,
 			 GrabModeAsync, GrabModeAsync);
 

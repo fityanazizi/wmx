@@ -221,6 +221,11 @@ static const struct {
 
 static const int commandKeyCount = sizeof(commandKeys)/sizeof(commandKeys[0]);
 
+static const KeySym channelKeys[] = {
+    CONFIG_FLIP_UP_KEY, CONFIG_FLIP_DOWN_KEY,
+    XK_1, XK_2, XK_3, XK_4, XK_5, XK_6, XK_7, XK_8, XK_9
+};
+
 void WindowManager::grabCommandKeys()
 {
     // Caps Lock and Num Lock must not disable the keys
@@ -243,6 +248,52 @@ void WindowManager::grabCommandKeys()
             }
         }
     }
+
+    if (!CONFIG_USE_KEYBOARD || !CONFIG_CHANNEL_SURF) return;
+
+    for (int i = 0; i < (int)(sizeof(channelKeys)/sizeof(channelKeys[0])); ++i) {
+
+        KeyCode code = XKeysymToKeycode(display(), channelKeys[i]);
+        if (!code) continue;
+
+        for (int s = 0; s < m_screensTotal; ++s) {
+            for (int j = 0; j < 4; ++j) {
+                XGrabKey(display(), code, m_altModMask | locks[j],
+                         m_root[s], False, GrabModeAsync, GrabModeAsync);
+                XGrabKey(display(), code, m_altModMask | ShiftMask | locks[j],
+                         m_root[s], False, GrabModeAsync, GrabModeAsync);
+            }
+        }
+    }
+}
+
+// Super+Left/Right and Super+1..9 change channel; with Shift, the active
+// window comes along.
+Boolean WindowManager::handleChannelKey(XKeyEvent *ev, KeySym key)
+{
+    if (!CONFIG_USE_KEYBOARD || !CONFIG_CHANNEL_SURF) return False;
+
+    unsigned int state = ev->state &
+        (ShiftMask | ControlMask | Mod1Mask | m_altModMask);
+    Boolean shift = (state & ShiftMask) != 0;
+
+    if ((state & ~ShiftMask) != (unsigned int)m_altModMask) return False;
+
+    Boolean flip = (key == CONFIG_FLIP_UP_KEY || key == CONFIG_FLIP_DOWN_KEY);
+    if (!flip && (key < XK_1 || key > XK_9)) return False;
+
+    Client *push = shift ? m_activeClient : 0;
+    if (shift && !push) return True; // nothing to move
+
+    if (flip) {
+        flipChannel(False, key == CONFIG_FLIP_DOWN_KEY, True, push);
+    } else {
+        // the last channel is always the empty one
+        int channel = key - XK_1 + 1;
+        if (channel > m_channels) channel = m_channels;
+        gotoChannel(channel, push);
+    }
+    return True;
 }
 
 Boolean WindowManager::handleCommandKey(XKeyEvent *ev, KeySym key)
@@ -274,7 +325,7 @@ void WindowManager::eventKeyPress(XKeyEvent *ev)
     enum {Vertical, Maximum, Horizontal};
     KeySym key = XKeycodeToKeysym(display(), ev->keycode, 0);
 
-    if (handleCommandKey(ev, key)) return;
+    if (handleCommandKey(ev, key) || handleChannelKey(ev, key)) return;
 
     if (CONFIG_USE_KEYBOARD) {
 
@@ -549,7 +600,8 @@ void WindowManager::windowGrouping(XKeyEvent *ev, KeySym key, Client *c) {
 	    int temp = 0;
 
 	    for (int i = 0; i < count; i++) {
-		if (m_orderedClients[2].item(i) == 
+		if (i < m_orderedClients[NORMAL_LAYER].count() &&
+		    m_orderedClients[NORMAL_LAYER].item(i) == 
 		    grouping.item(group)->item(count - 1 - i)) {
 		    temp++;
 		}
