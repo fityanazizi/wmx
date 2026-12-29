@@ -78,6 +78,8 @@ WindowManager::WindowManager(int argc, char **argv) :
 #endif
     m_altPressed(False),
     m_altStateRetained(False),
+    m_lastReleasedKey(0),
+    m_lastReleaseTime(0),
     m_netwmCheckWin(0),
     m_altModMask(0) // later
 {
@@ -363,6 +365,10 @@ WindowManager::WindowManager(int argc, char **argv) :
     XSync(m_display, False);
     m_initialising = False;
     m_returnCode = 0;
+
+    // Not earlier: a key already grabbed by another program is an X error,
+    // and errors are fatal while initialising.
+    grabCommandKeys();
 
 #if CONFIG_USE_SESSION_MANAGER != False
     initialiseSession(argv[0], oldSessionId);
@@ -1003,6 +1009,26 @@ extern "C" {
 extern int putenv(char *);	/* not POSIX */
 }
 #endif
+
+void WindowManager::spawnShell(const char *command)
+{
+    // Fork twice so that init reaps the command, as spawn() does.
+
+    pid_t pid = fork();
+
+    if (pid == 0) {
+        if (fork() == 0) {
+            close(ConnectionNumber(m_display));
+            setsid();
+            execl("/bin/sh", "sh", "-c", command, (char *)NULL);
+            _exit(127);
+        }
+        _exit(0);
+    }
+
+    if (pid > 0) waitpid(pid, NULL, 0);
+    else perror("wmx: fork failed");
+}
 
 void WindowManager::spawn(char *name, char *file)
 {

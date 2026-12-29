@@ -7,7 +7,7 @@ exec_prefix=@exec_prefix@
 # If your X libraries are somewhere other than /usr/X11/lib, give their
 # location here.
 #LIBS	= -L/usr/X11/lib -lXpm -lXext -lX11 -lXmu -lSM -lICE -lm
-LIBS=@LIBS@ @XFT_LIBS@ @FT_LIBS@ @FC_LIBS@
+LIBS=@LIBS@ -lXrandr @XFT_LIBS@ @FT_LIBS@ @FC_LIBS@
 LDFLAGS=@LDFLAGS@
 
 # If your X includes are not in /usr/include/X11, add their location

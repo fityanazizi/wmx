@@ -72,6 +72,7 @@ public:
     void releaseGrabKeyMode(XButtonEvent *);
     void releaseGrabKeyMode(XKeyEvent *);
     void spawn(char *, char *);
+    void spawnShell(const char *command); // run with /bin/sh -c
 
     int channel() { return m_currentChannel; }
     int channels() { return m_channels; }
@@ -227,6 +228,11 @@ private:
     Boolean m_altPressed;
     Boolean m_altStateRetained;
     void eventKeyPress(XKeyEvent *);
+
+    void grabCommandKeys();
+    Boolean handleCommandKey(XKeyEvent *, KeySym);
+    unsigned int m_lastReleasedKey; // these two detect auto-repeat
+    Time m_lastReleaseTime;
 
     void netwmInitialiseCompliance();
     Window m_netwmCheckWin;

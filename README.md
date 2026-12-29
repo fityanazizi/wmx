@@ -45,7 +45,6 @@ Build and install:
 
 ```bash
 ./configure
-sed -i 's|^LIBS=.*|& -lXrandr|' Makefile
 make
 sudo cp wmx /usr/local/bin/wmx
 ```

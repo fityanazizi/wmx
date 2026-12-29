@@ -4,6 +4,7 @@
 #include "Client.h"
 #include "Menu.h"
 #include <X11/keysym.h>
+#include <X11/XF86keysym.h>
 #include <sys/time.h>
 
 #if CONFIG_WANT_SUNKEYS
@@ -201,11 +202,72 @@ void WindowManager::circulate(Boolean activeFirst)
     c->activateAndWarp();
 }
 
+#define COMMAND_KEY_WM (1 << 30) // stands for m_altModMask
+
+static const struct {
+    KeySym key;
+    unsigned int modifiers;
+    const char *command;
+    Boolean repeat;
+} commandKeys[] = { CONFIG_COMMAND_KEYS };
+
+static const int commandKeyCount = sizeof(commandKeys)/sizeof(commandKeys[0]);
+
+void WindowManager::grabCommandKeys()
+{
+    // Caps Lock and Num Lock must not disable the keys
+    static const unsigned int locks[] = {
+        0, LockMask, Mod2Mask, LockMask | Mod2Mask
+    };
+
+    for (int i = 0; i < commandKeyCount; ++i) {
+
+        KeyCode code = XKeysymToKeycode(display(), commandKeys[i].key);
+        if (!code) continue; // not on this keyboard
+
+        unsigned int mods = commandKeys[i].modifiers;
+        if (mods == COMMAND_KEY_WM) mods = m_altModMask;
+
+        for (int s = 0; s < m_screensTotal; ++s) {
+            for (int j = 0; j < 4; ++j) {
+                XGrabKey(display(), code, mods | locks[j], m_root[s], False,
+                         GrabModeAsync, GrabModeAsync);
+            }
+        }
+    }
+}
+
+Boolean WindowManager::handleCommandKey(XKeyEvent *ev, KeySym key)
+{
+    unsigned int state = ev->state &
+        (ShiftMask | ControlMask | Mod1Mask | m_altModMask);
+
+    for (int i = 0; i < commandKeyCount; ++i) {
+
+        unsigned int mods = commandKeys[i].modifiers;
+        if (mods == COMMAND_KEY_WM) mods = m_altModMask;
+        if (key != commandKeys[i].key || state != mods) continue;
+
+        // Auto-repeat sends a release and a press with the same timestamp
+        Boolean repeated = (ev->keycode == m_lastReleasedKey &&
+                            ev->time == m_lastReleaseTime);
+
+        if (!repeated || commandKeys[i].repeat) {
+            spawnShell(commandKeys[i].command);
+        }
+        return True;
+    }
+
+    return False;
+}
+
 void WindowManager::eventKeyPress(XKeyEvent *ev)
 {
     enum {Vertical, Maximum, Horizontal};
     KeySym key = XKeycodeToKeysym(display(), ev->keycode, 0);
-    
+
+    if (handleCommandKey(ev, key)) return;
+
     if (CONFIG_USE_KEYBOARD) {
 
 	Client *c = windowToClient(ev->window);
@@ -405,7 +467,10 @@ void WindowManager::eventKeyPress(XKeyEvent *ev)
 void WindowManager::eventKeyRelease(XKeyEvent *ev)
 {
     KeySym key = XKeycodeToKeysym(display(), ev->keycode, 0);
-    
+
+    m_lastReleasedKey = ev->keycode;
+    m_lastReleaseTime = ev->time;
+
     if (key == CONFIG_ALT_KEY) {
         m_altPressed = False;
         m_altStateRetained = False;

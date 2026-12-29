@@ -216,7 +216,25 @@ private:
 #define CONFIG_SAME_KEY_MAX_UNMAX False
 
 // With modifier, print a list of client data to stdout
-#define CONFIG_DEBUG_KEY          XK_Print
+// (moved from XK_Print, which now takes screenshots)
+#define CONFIG_DEBUG_KEY          XK_Scroll_Lock
+
+// Keys that run a command, grabbed on the root window so that they work
+// whatever has the focus.  Each entry is { keysym, modifiers, command,
+// repeat }; use COMMAND_KEY_WM for the modifier defined by CONFIG_ALT_KEY.
+// The command is run with /bin/sh -c.  If repeat is False, holding the key
+// down runs the command only once.
+#define CONFIG_COMMAND_KEYS \
+    { XF86XK_AudioRaiseVolume,  0,              "wmx-volume up",         True  }, \
+    { XF86XK_AudioLowerVolume,  0,              "wmx-volume down",       True  }, \
+    { XF86XK_AudioMute,         0,              "wmx-volume mute",       False }, \
+    { XF86XK_AudioMicMute,      0,              "wmx-volume mic-mute",   False }, \
+    { XF86XK_MonBrightnessUp,   0,              "wmx-brightness up",     True  }, \
+    { XF86XK_MonBrightnessDown, 0,              "wmx-brightness down",   True  }, \
+    { XK_Print,                 0,              "wmx-screenshot screen", False }, \
+    { XK_Print,                 ShiftMask,      "wmx-screenshot area",   False }, \
+    { XK_Print,                 COMMAND_KEY_WM, "wmx-screenshot window", False }, \
+    { XK_l,                     COMMAND_KEY_WM, "loginctl lock-session", False }
 
 // The next two may clash badly with Emacs, if you use Alt as the
 // modifier.  The commented variants might work better for some.
