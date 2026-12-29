@@ -282,9 +282,15 @@ private:
 #define CONFIG_CLIENTMENU_BUTTON  Button1
 #define CONFIG_COMMANDMENU_BUTTON Button2
 #define CONFIG_CIRCULATE_BUTTON   Button3 // switch window, when over frame
+#define CONFIG_ROOTMENU_BUTTON    Button3 // desktop menu, when over desktop
 #define CONFIG_PREVCHANNEL_BUTTON Button5 // flip channel, when over frame
 #define CONFIG_NEXTCHANNEL_BUTTON Button4 // flip channel, when over frame
 
+
+// The desktop menu, in $HOME: one "Label:command" per line, # for comments.
+// It is read each time the menu opens.  The commands @display and @power
+// open the built-in submenus.
+#define CONFIG_ROOT_MENU_FILE ".wmx-menu"
 
 // ==============================
 // Section III. Colours and fonts
@@ -308,7 +314,7 @@ private:
 #define CONFIG_FRAME_FONT "Bitstream Vera Sans,Lucida Sans Unicode"
 #define CONFIG_FRAME_FONT_SIZE 12
 
-#define CONFIG_MENU_FONT "Bitstream Vera Sans,Lucida Sans Unicode"
+#define CONFIG_MENU_FONT "Cascadia Code,Bitstream Vera Sans,Lucida Sans Unicode"
 #define CONFIG_MENU_FONT_SIZE 12
 
 #else

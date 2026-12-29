@@ -109,6 +109,31 @@ private:
 #endif
 };
 
+// Menu on the desktop, with commands from a file.  Unlike the others it stays
+// open after a quick click, so it has an event loop of its own.
+class RootMenu : public Menu
+{
+public:
+    RootMenu(WindowManager *, XEvent *e);
+    virtual ~RootMenu();
+
+    virtual int getSelection();
+
+private:
+    virtual char **getItems(int *, int *);
+    void addItem(const char *line);
+    void clearItems();
+    void draw(int selected);
+    int itemAt(int x, int y);
+    Boolean isInside(int x, int y);
+
+    const char *m_submenu;      // "@power" etc., or NULL for the main menu
+    char **m_commands;
+    int m_x, m_y;               // where to open
+    int m_width, m_height, m_entryHeight;
+    Boolean m_buttonHeld;       // the button that opened it is still down
+};
+
 class ShowGeometry : public Menu
 {
 public:

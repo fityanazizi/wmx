@@ -34,6 +34,12 @@ void WindowManager::eventButton(XButtonEvent *e, XEvent *ev)
 
     fprintf(stderr, "wmx: client %p for window %p: furniture? %s\n", c, (void *)(e->window), furniture ? "yes" : "no");
 
+    if (e->button == CONFIG_ROOTMENU_BUTTON && m_channelChangeTime == 0 &&
+        (e->window == e->root || (c && c->type() == DesktopClient))) {
+        RootMenu menu(this, (XEvent *)e);
+        return;
+    }
+
 #if CONFIG_GNOME_BUTTON_COMPLIANCE == False
     if (!furniture) {
         if (e->button == CONFIG_CIRCULATE_BUTTON && m_channelChangeTime == 0) {

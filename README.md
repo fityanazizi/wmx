@@ -51,7 +51,8 @@ sudo cp wmx /usr/local/bin/wmx
 
 ## Notes
 
-- wmx does not support `_NET_WM_STATE_FULLSCREEN` — browser F11 won't hide the side title bar
+- Super+F toggles fullscreen; apps can also ask for it themselves (F11 in a browser)
+- Right-click on the desktop opens a menu read from `~/.wmx-menu` (`Label:command` per line)
 - Runtime options (colors, focus) are set via symlink at `~/.wmx/options`
 - Keybindings and other compile-time config are in `Config.h`
 

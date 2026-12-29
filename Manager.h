@@ -97,6 +97,7 @@ public:
     int channel() { return m_currentChannel; }
     int channels() { return m_channels; }
     void setSignalled() { m_looping = False; } // ...
+    static Boolean isSignalled() { return m_signalled; }
     void gotoChannel(int channel, Client *push);
     void ensureChannelExists(int channel);
     

@@ -974,6 +974,323 @@ char **ChannelMenu::getItems(int *niR, int *nhR)
 
 #endif
 
+static const char *const rootMenuDefault[] = {
+    "Terminal:" CONFIG_NEW_WINDOW_COMMAND,
+    "Firefox:firefox",
+    "Files:nemo",
+    "Display...:@display",
+    "Restart wmx:pkill -HUP -x wmx",
+    "Lock:loginctl lock-session",
+    "Power...:@power",
+    NULL
+};
+
+static const char *const rootMenuDisplay[] = {
+    "Extend:wmx-display extend",
+    "Mirror:wmx-display mirror",
+    "Laptop only:wmx-display laptop",
+    "External only:wmx-display external",
+    "Settings:arandr",
+    NULL
+};
+
+static const char *const rootMenuPower[] = {
+    "Suspend:systemctl suspend",
+    "Log out:pkill -TERM -x wmx",
+    "Reboot:systemctl reboot",
+    "Power off:systemctl poweroff",
+    NULL
+};
+
+RootMenu::RootMenu(WindowManager *manager, XEvent *e)
+    : Menu(manager, e), m_submenu(NULL), m_commands(NULL),
+      m_x(e->xbutton.x_root), m_y(e->xbutton.y_root),
+      m_width(0), m_height(0), m_entryHeight(0), m_buttonHeld(True)
+{
+    for (;;) {
+
+        int i = getSelection();
+        if (i < 0) return;
+
+        if (!strcmp(m_commands[i], "@display"))    m_submenu = "@display";
+        else if (!strcmp(m_commands[i], "@power")) m_submenu = "@power";
+        else {
+            m_windowManager->spawnShell(m_commands[i]);
+            return;
+        }
+    }
+}
+
+RootMenu::~RootMenu()
+{
+    clearItems();
+}
+
+void RootMenu::clearItems()
+{
+    for (int i = 0; i < m_nItems; ++i) {
+        free(m_items[i]);
+        free(m_commands[i]);
+    }
+    free(m_items);
+    free(m_commands);
+    m_items = m_commands = NULL;
+    m_nItems = 0;
+}
+
+// Add a "Label:command" line, unless it is empty or a comment.
+void RootMenu::addItem(const char *line)
+{
+    while (*line == ' ' || *line == '\t') ++line;
+    if (!*line || *line == '#') return;
+
+    const char *colon = strchr(line, ':');
+    const char *command = colon ? colon + 1 : NULL;
+    if (command) command += strspn(command, " \t");
+
+    if (!command || !*command || colon == line) {
+        fprintf(stderr, "wmx: ignoring menu line \"%s\"\n", line);
+        return;
+    }
+
+    m_items = (char **)realloc(m_items, (m_nItems + 1) * sizeof(char *));
+    m_commands = (char **)realloc(m_commands, (m_nItems + 1) * sizeof(char *));
+    m_items[m_nItems] = strndup(line, colon - line);
+    m_commands[m_nItems] = strdup(command);
+    ++m_nItems;
+}
+
+char **RootMenu::getItems(int *niR, int *nhR)
+{
+    clearItems();
+
+    const char *home = getenv("HOME");
+
+    if (!m_submenu && home) {
+
+        char *path = (char *)malloc(strlen(home) +
+                                    strlen(CONFIG_ROOT_MENU_FILE) + 2);
+        sprintf(path, "%s/%s", home, CONFIG_ROOT_MENU_FILE);
+        FILE *file = fopen(path, "r");
+        free(path);
+
+        if (file) {
+            char *line = NULL;
+            size_t size = 0;
+            while (getline(&line, &size, file) >= 0) {
+                line[strcspn(line, "\r\n")] = '\0';
+                addItem(line);
+            }
+            free(line);
+            fclose(file);
+        }
+    }
+
+    if (m_nItems == 0) { // a submenu, or nothing usable in the file
+
+        const char *const *lines = rootMenuDefault;
+        if (m_submenu) {
+            lines = !strcmp(m_submenu, "@power") ? rootMenuPower :
+                rootMenuDisplay;
+        }
+        for (; *lines; ++lines) addItem(*lines);
+    }
+
+    *niR = *nhR = m_nItems; // "hidden" items are the left-aligned ones
+    return m_items;
+}
+
+Boolean RootMenu::isInside(int x, int y)
+{
+    // the border counts too: that is where the pointer is after opening
+    return x >= -1 && x <= m_width && y >= -1 && y <= m_height;
+}
+
+int RootMenu::itemAt(int x, int y)
+{
+    if (x < 4 || x >= m_width - 4 || y < 9) return -1;
+    int i = (y - 9) / m_entryHeight;
+    return i < m_nItems ? i : -1;
+}
+
+void RootMenu::draw(int selected)
+{
+    Window w = m_window[screen()];
+
+    XClearWindow(display(), w);
+    XDrawRectangle(display(), w, m_menuGC[screen()], 2, 7,
+                   m_width - 5, m_height - 10);
+
+    for (int i = 0; i < m_nItems; ++i) {
+#ifdef CONFIG_USE_XFT
+        XftDrawStringUtf8(m_xftDraw[screen()], &m_xftColour[screen()], m_font,
+                          8, i * m_entryHeight + m_font->ascent + 10,
+                          (FcChar8 *)m_items[i], STRLEN_MITEMS(i));
+#else
+        XDrawString(display(), w, Border::drawGC(m_windowManager, screen()),
+                    8, i * m_entryHeight + m_font[screen()]->ascent + 10,
+                    m_items[i], STRLEN_MITEMS(i));
+#endif
+    }
+
+    if (selected >= 0) {
+        XFillRectangle(display(), w, m_menuGC[screen()],
+                       4, selected * m_entryHeight + 9,
+                       m_width - 8, m_entryHeight);
+    }
+}
+
+// Quick click: the menu stays open until an item is clicked.  Press, drag
+// and release: runs the item under the pointer, like the other menus.
+// Returns -1 if nothing was chosen.
+int RootMenu::getSelection()
+{
+    Window w = m_window[screen()];
+
+    m_items = getItems(&m_nItems, &m_nHidden);
+    if (m_nItems == 0) return -1;
+
+    m_width = 10;
+    for (int i = 0; i < m_nItems; ++i) {
+        int width = getTextWidth(m_items[i], STRLEN_MITEMS(i));
+        if (width > m_width) m_width = width;
+    }
+    m_width += 32;
+
+#ifdef CONFIG_USE_XFT
+    m_entryHeight = m_font->ascent + m_font->descent + 4;
+#else
+    m_entryHeight = m_font[screen()]->ascent + m_font[screen()]->descent + 4;
+#endif
+    m_height = m_entryHeight * m_nItems + 13;
+
+    // Open with a corner at the pointer, so that no item is under it yet and
+    // a double click can't choose one.  Stay on one monitor.
+    Area monitor = m_windowManager->monitorArea(m_x, m_y);
+    int x = m_x, y = m_y;
+    if (x + m_width + 2 > monitor.x + monitor.w)  x = m_x - m_width - 1;
+    if (y + m_height + 2 > monitor.y + monitor.h) y = m_y - m_height - 1;
+    if (x < monitor.x) x = monitor.x;
+    if (y < monitor.y) y = monitor.y;
+
+    XMoveResizeWindow(display(), w, x, y, m_width, m_height);
+    XSelectInput(display(), w, ExposureMask);
+    XMapRaised(display(), w);
+
+    if (m_windowManager->attemptGrab
+        (w, None, ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
+         CurrentTime) != GrabSuccess) {
+        XUnmapWindow(display(), w);
+        return -1;
+    }
+    // without the keyboard, the mouse still works
+    m_windowManager->attemptGrabKey(w, CurrentTime);
+
+    int selected = -1;
+    Boolean done = False, dragged = False;
+
+    while (!done) {
+
+        if (WindowManager::isSignalled()) { // wmx has to exit or restart
+            selected = -1;
+            break;
+        }
+
+        if (!XPending(display())) {
+            fd_set fds;
+            struct timeval wait = { 0, 200000 };
+            FD_ZERO(&fds);
+            FD_SET(ConnectionNumber(display()), &fds);
+            select(ConnectionNumber(display()) + 1, &fds, 0, 0, &wait);
+            continue;
+        }
+
+        XEvent event;
+        XNextEvent(display(), &event);
+        int previous = selected;
+
+        switch (event.type) {
+
+        case MotionNotify:
+            if (event.xmotion.window != w) break;
+            if (abs(event.xmotion.x_root - m_x) > 4 ||
+                abs(event.xmotion.y_root - m_y) > 4) dragged = True;
+            selected = itemAt(event.xmotion.x, event.xmotion.y);
+            break;
+
+        case ButtonPress:
+            if (event.xbutton.button <= Button3)
+                selected = itemAt(event.xbutton.x, event.xbutton.y);
+            break;
+
+        case ButtonRelease:
+            if (event.xbutton.button > Button3) break; // wheel
+            if (!nobuttons(&event.xbutton)) break;
+
+            if (m_buttonHeld) {
+                m_buttonHeld = False;
+                if (!dragged) break; // quick click
+            }
+
+            selected = itemAt(event.xbutton.x, event.xbutton.y);
+            if (selected >= 0 ||
+                !isInside(event.xbutton.x, event.xbutton.y)) done = True;
+
+            if (done) { // where a submenu opens
+                m_x = event.xbutton.x_root;
+                m_y = event.xbutton.y_root;
+            }
+            break;
+
+        case KeyPress:
+        {
+            KeySym key = XKeycodeToKeysym(display(), event.xkey.keycode, 0);
+
+            if (key == CONFIG_MENU_CANCEL_KEY) {
+                selected = -1;
+                done = True;
+            } else if (key == CONFIG_MENU_SELECT_KEY) {
+                if (selected >= 0) done = True;
+                m_x = x;
+                m_y = y;
+            } else if (key == CONFIG_MENU_DOWN_KEY) {
+                selected = (selected + 1) % m_nItems;
+            } else if (key == CONFIG_MENU_UP_KEY) {
+                selected = (selected <= 0 ? m_nItems : selected) - 1;
+            }
+            break;
+        }
+
+        case KeyRelease:
+            break;
+
+        case Expose:
+            if (event.xexpose.window == w) {
+                if (event.xexpose.count == 0) draw(selected);
+                previous = selected;
+                break;
+            }
+            // fall through
+
+        default:
+            // The menu can stay open for long, so keep managing windows
+            m_windowManager->dispatchEvent(&event);
+            if (event.type == MapRequest || event.type == ConfigureRequest ||
+                event.type == ClientMessage) XRaiseWindow(display(), w);
+            break;
+        }
+
+        if (selected != previous && !done) draw(selected);
+    }
+
+    XUngrabPointer(display(), CurrentTime);
+    XUngrabKeyboard(display(), CurrentTime);
+    XUnmapWindow(display(), w);
+    XSync(display(), False); // the command may want to grab them itself
+
+    return selected;
+}
+
 // Fake geometry as a "menu" to save on code
 
 ShowGeometry::ShowGeometry(WindowManager *manager, XEvent *e)
