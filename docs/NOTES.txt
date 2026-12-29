@@ -22,21 +22,16 @@ Done, tested in a VM only (never on the laptop):
           window focused; with Shift the active window comes along
   step 6  bar/wmx-bar.c: workspace, time, date, cpu, memory, battery; keeps
           stalonetray in the corner; built by make
+  step 7  install.sh, run in the VM where all packages were already there:
+          first run, second run, answering no, build failure, as root
 
 Written, but NOT run (only wmx-screenshot was run for real):
   scripts/  systemd/  config/  session/
   The scripts pass shellcheck. packages.txt was installed in the VM.
 
-Not written yet:
-  step 7  install.sh (fresh Arch, yay, packages, build, configs, LightDM)
-  step 8  docs/PLAN.md, full run in the VM, push
-
-So this CANNOT BE INSTALLED AS A DESKTOP YET. wmx alone can be:
-  ./configure && make && sudo install -m755 wmx /usr/local/bin/wmx
-Keep the old binary (sudo cp /usr/local/bin/wmx /usr/local/bin/wmx.good).
-Without the scripts in /usr/local/bin, the volume, brightness and screenshot
-keys and the Display items do nothing.
-
+Not done yet:
+  step 8  install.sh on a really fresh Arch in the VM, reboot, log in, test
+          the whole session, docs/PLAN.md, push
 
 2. UNTESTED: CHECK ON THE LAPTOP
 --------------------------------
@@ -107,10 +102,13 @@ Theme (never seen)
 - Super+F1..F12 still work, but only while a window has the focus.
 - Fixed old wmx bugs: jumping to a lower workspace relied on the workspace
   count, and the window group key could crash wmx (read past a list's end).
-- install.sh must: install base-devel and git itself, replace @HOME@ in
-  config/qt6ct/qt6ct.conf, install config/wmx-menu as ~/.wmx-menu, and put
-  9router at ~/.local/bin/9router.
-
+- install.sh replaces the config files each time it runs, so own changes to
+  e.g. ~/.wmx-menu end up in ~/.local/state/wmx/backup-DATE/.
+- install.sh never starts or stops the login screen or the network; a reboot
+  is needed. Going from iwd/networkd to NetworkManager means entering the
+  Wi-Fi password again.
+- yay comes from yay-bin (AUR), or is built from source if that fails. The
+  build from source has not been needed, so not tested.
 
 4. TEST SETUP (WINDOWS PC)
 --------------------------
@@ -119,7 +117,8 @@ Theme (never seen)
 %TEMP%/wmx-vm     start.sh boots the Arch VM (about 50 s), ./vm 'cmd' runs a
                   command in it. Both are in TEMP: a cleanup would delete them.
   t1 keys, t2 screenshots, t3+t4 monitors, t5+t7 fullscreen, t10 menu,
-  t12 keys / t12 bar, t13 tray icons, t14 window groups
+  t12 keys / t12 bar, t13 tray icons, t14 window groups,
+  t15 install.sh (needs ~/inst and its log from a first run)
 - Never run two of them at once: each one restarts the X server.
 - Run t3 and t4 in the same ./vm call.
 - After t3 the first layout change back to "extended" can fail inside xrandr

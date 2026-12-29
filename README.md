@@ -32,21 +32,30 @@ Forked from: https://github.com/bbidulock/wmx (tag v0.3 / latest main)
 
 **Files changed:** `Client.h`, `Border.h`
 
-## Build
+## Install the full desktop (Arch Linux)
 
-Dependencies (Arch Linux):
+On a fresh Arch install with a network connection, as your normal user:
 
 ```bash
-sudo pacman -S libxcb xcb-util-wm xcb-util-keysyms xcb-util-xrm \
-    libxrandr libxft fontconfig freetype2
+sudo pacman -S --needed git
+git clone -b wmx-arch https://github.com/fityanazizi/wmx
+cd wmx
+./install.sh
 ```
 
-Build and install:
+Then reboot and log in to "wmx". The script installs the packages in
+`packages.txt`, yay, 9router, wmx, the bar, services and configuration. It can
+be run again at any time; replaced files go to `~/.local/state/wmx/`.
+
+## Build only wmx and the bar
+
+The libraries needed are in the second block of `packages.txt`, plus
+`base-devel`.
 
 ```bash
 ./configure
 make
-sudo cp wmx /usr/local/bin/wmx
+sudo install -m 755 wmx bar/wmx-bar /usr/local/bin/
 ```
 
 ## Notes
