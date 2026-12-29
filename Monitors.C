@@ -292,6 +292,7 @@ void WindowManager::updateStrut(Window w)
         if (found) {
             m_struts[i] = strut;
             workAreaChanged();
+            updateStackingOrder(); // see isBehindWindows()
         }
     } else {
         removeStrut(w);

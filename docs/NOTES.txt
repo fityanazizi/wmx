@@ -91,8 +91,11 @@ Theme (qt6ct, nemo and Firefox looked light in the VM)
 - "Log out" ends wmx with exit code 0, which wmx-session treats as logout.
 - CONFIG_MENU_FONT is now Cascadia Code, for every wmx menu.
 - The menus keep wmx's own colours, including the paper texture.
-- Maximised windows cover the desktop, so the menu can't be reached then. A
-  key to open it would be a small addition.
+- The bar and the tray are part of the desktop: they reserve no space, and
+  windows cover them. Super+9 goes to the empty workspace, where they show.
+  Super+Down does not help: it only lowers a window below other windows.
+- Maximised windows also cover the desktop's right-click menu. A key to open
+  it would be a small addition.
 - wmx prints a line to its log on every click ("client ... furniture?"). Old
   debug output, harmless, could be removed.
 - README "Build" lists packages wmx does not need; packages.txt is right.

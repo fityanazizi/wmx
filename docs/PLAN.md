@@ -168,9 +168,9 @@ The stack tag makes repeated presses update one popup.
 -------------------------
 Implemented in Monitors.C.
 
-A. Read _NET_WM_STRUT_PARTIAL / _NET_WM_STRUT from the bar window. The bar
-   is override-redirect (section 7), so wmx must check it on MapNotify and
-   at startup, and drop the strut on unmap/destroy.
+A. Read _NET_WM_STRUT_PARTIAL / _NET_WM_STRUT from docks and
+   override-redirect windows on MapNotify and at startup, and drop the
+   strut on unmap/destroy.
 B. Publish _NET_WORKAREA and add it to _NET_SUPPORTED.
 C. Maximise, new-window placement and the 75% size cap use the workarea.
 D. So does moving windows back on screen after a RandR change.
@@ -178,7 +178,7 @@ E. Multi-monitor, for extend mode (decided: included in this step):
    - Read the monitor list with XRRGetMonitors at startup and again on
      RRScreenChangeNotify.
    - One helper returns the usable area of a given monitor: its rectangle
-     minus the part covered by the bar. C and D use this helper.
+     minus the reserved part. C and D use this helper.
    - Maximize: the monitor containing the window's center.
    - New windows: the monitor containing the pointer.
    - Moving: windows can still be dragged freely between monitors.
@@ -189,8 +189,8 @@ E. Multi-monitor, for extend mode (decided: included in this step):
    - _NET_WORKAREA holds one rectangle per desktop, not per monitor. It is
      only a hint for apps; wmx uses its own helper.
 
-The bar is 75% wide, but its whole row is reserved. A maximized window is
-a rectangle, so it cannot use the empty corners anyway.
+Our own bar and tray reserve nothing: they are part of the desktop and windows
+cover them (section 7). The strut support is for other docks and panels.
 
 
 7. BAR (wmx-bar, C + Xlib + Xft)
@@ -220,17 +220,17 @@ Window:
   Reason [S]: wmx reparents managed windows into its own frame, so
   ParentRelative on a managed dock would copy the frame, not the desktop.
 - Kept at the bottom of the stack, like text on the desktop. A window
-  dragged over it covers it. Maximized windows stop above it.
+  over it covers it, and maximized windows use the full height.
 - Does not select button events, so clicks reach the root window and
   right-click on the bar opens the desktop menu too.
 - On RRScreenChangeNotify: reread the primary monitor, then recompute
-  width, position and strut.
+  width and position.
 
 Background: [S] wmx's background.xpm is the window FRAME texture, not the
 desktop. The desktop is solid grey, set with xsetroot (section 17).
 
 Phases:
-  1. Static text, correct position, strut
+  1. Static text, correct position
   2. Clock and date
   3. CPU, memory and battery
   4. Rotation
@@ -424,7 +424,8 @@ are in Arch extra. Do not write our own.
   wide, or ten 24 px icons. In portrait at 1200 wide: about six.
 - Set stalonetray's window type to dock, so wmx draws no frame. Background
   #cccccc, same as the desktop.
-- wmx must not maximize over it: the bar's strut already reserves the row.
+- Windows cover it, like the bar: wmx keeps a dock that reserves no space
+  below the normal windows. An empty workspace (Super+9) shows both.
 - Start snixembed --fork BEFORE the SNI apps, or some icons never appear.
 
   Network    nm-applet (network-manager-applet; includes the editor)

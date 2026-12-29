@@ -4,7 +4,8 @@
  *
  * It lies on the desktop like text: the window manager leaves it alone, its
  * background is the desktop's, and clicks go through to the desktop.  It
- * reserves its row, and keeps stalonetray at the right end of that row.
+ * reserves no space, so windows cover it.  It also keeps stalonetray in the
+ * corner to its right.
  */
 
 #include <X11/Xlib.h>
@@ -34,7 +35,7 @@ static XftColor black;
 static GC gc;
 
 static struct { int x, y, w, h; } monitor;
-static int barWidth, barHeight, trayHeight;
+static int barWidth, barHeight;
 
 static Atom currentDesktop, clientList;
 
@@ -215,22 +216,9 @@ static void readMonitor(void)
 
 static void place(void)
 {
-    int row = trayHeight > barHeight ? trayHeight : barHeight;
-    int below = DisplayHeight(dpy, DefaultScreen(dpy)) -
-        (monitor.y + monitor.h); /* the X screen may go further down */
-    long strut[12] = { 0 };
-
     barWidth = monitor.w * WIDTH_PERCENT / 100;
     XMoveResizeWindow(dpy, bar, monitor.x + (monitor.w - barWidth) / 2,
                       monitor.y + monitor.h - barHeight, barWidth, barHeight);
-
-    strut[3] = below + row;
-    strut[10] = monitor.x;
-    strut[11] = monitor.x + monitor.w - 1;
-    XChangeProperty(dpy, bar, atom("_NET_WM_STRUT_PARTIAL"), XA_CARDINAL, 32,
-                    PropModeReplace, (unsigned char *)strut, 12);
-    XChangeProperty(dpy, bar, atom("_NET_WM_STRUT"), XA_CARDINAL, 32,
-                    PropModeReplace, (unsigned char *)strut, 4);
 }
 
 static void findTray(void)
@@ -345,7 +333,7 @@ static void redockIcons(void)
 static void placeTray(void)
 {
     Window ignored;
-    int x, y, wantedX, wantedY, height = 0;
+    int x, y, wantedX, wantedY;
     unsigned int w, h, border, depth;
 
     if (tray && XGetGeometry(dpy, tray, &ignored, &x, &y, &w, &h, &border,
@@ -355,12 +343,6 @@ static void placeTray(void)
         wantedY = monitor.y + monitor.h - (int)h;
         if (x != wantedX || y != wantedY)
             XMoveWindow(dpy, tray, wantedX, wantedY);
-        height = (int)h;
-    }
-
-    if (height != trayHeight) {
-        trayHeight = height;
-        place();
     }
 }
 

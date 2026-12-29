@@ -1192,10 +1192,12 @@ void WindowManager::netwmInitialiseCompliance()
     netwmUpdateChannelList();
 }
 
-// True for a dock on a monitor that shows a fullscreen window.
-Boolean WindowManager::isBehindFullscreen(Client *c)
+// True for a dock that normal windows cover: one that reserves no space (it is
+// part of the desktop then), or one on a monitor that shows a fullscreen window.
+Boolean WindowManager::isBehindWindows(Client *c)
 {
     if (c->type() != DockClient) return False;
+    if (!hasStrut(c->window())) return True;
 
     Area dock = monitorArea(c->m_x + c->m_w / 2, c->m_y + c->m_h / 2);
 
@@ -1219,7 +1221,7 @@ void WindowManager::updateStackingOrder()
     Window* windows = new Window[orderedCount];
     Window* windowIter = windows;
     
-    // docks that go below a fullscreen window
+    // docks that go below the normal windows
     Window* covered = new Window[orderedCount];
     int coveredCount = 0;
 
@@ -1227,7 +1229,7 @@ void WindowManager::updateStackingOrder()
         int top = m_orderedClients[layer].count();
         for (int i = 0; i < top; ++i) {
             Client *c = m_orderedClients[layer].item(i);
-            if (isBehindFullscreen(c)) {
+            if (isBehindWindows(c)) {
                 if (!c->isKilled() && !c->isHidden())
                     covered[coveredCount++] = c->parent();
                 continue;
