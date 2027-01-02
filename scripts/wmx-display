@@ -7,6 +7,8 @@ detect() {
     local state
     state=$(xrandr --query)
     int=$(awk '$2 == "connected" && $1 ~ /^(eDP|LVDS|DSI)/ { print $1; exit }' <<<"$state")
+    # No built-in screen (desktop machine): the first monitor takes its place.
+    [ -n "$int" ] || int=$(awk '$2 == "connected" { print $1; exit }' <<<"$state")
     ext=$(awk -v laptop="$int" '$2 == "connected" && $1 != laptop { print $1; exit }' <<<"$state")
     # Connected outputs that currently show a picture ("1920x1200+0+0").
     active=$(awk '$2 == "connected" && / [0-9]+x[0-9]+\+/ { print $1 }' <<<"$state")
@@ -50,7 +52,7 @@ esac
 
 detect
 if [ -z "$int" ]; then
-    notify-send "Display" "No built-in screen found, nothing changed"
+    notify-send "Display" "No screen found, nothing changed"
     exit 1
 fi
 if [ -z "$ext" ] && [ "$1" != laptop ]; then
