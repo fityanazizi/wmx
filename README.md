@@ -47,6 +47,18 @@ Then reboot and log in to "wmx". The script installs the packages in
 `packages.txt`, yay, 9router, wmx, the bar, services and configuration. It can
 be run again at any time; replaced files go to `~/.local/state/wmx/`.
 
+## Add the desktop to Ubuntu (Jetson Nano)
+
+For Ubuntu 26.04, where a desktop and LightDM already work:
+
+```bash
+./install-ubuntu.sh
+```
+
+Then log out and choose "wmx" in the session menu of the login screen. It
+installs `packages-ubuntu.txt`, builds wmx, the bar and snixembed, and leaves
+the X server setup, network, login screen and default session alone.
+
 ## Build only wmx and the bar
 
 The libraries needed are in the second block of `packages.txt`, plus

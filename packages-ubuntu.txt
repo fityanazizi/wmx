@@ -1,0 +1,86 @@
+# Packages installed by install-ubuntu.sh (Ubuntu 26.04, main/universe).
+# Left out on purpose: the X server, graphics driver and firmware (they belong
+# to the Jetson image), brightnessctl (no backlight), and Firefox, Tailscale
+# and Node.js (use the ones already on the machine).
+
+# Build tools, and the libraries wmx and wmx-bar link against
+build-essential
+git
+pkg-config
+libx11-dev
+libxext-dev
+libxft-dev
+libxpm-dev
+libxmu-dev
+libsm-dev
+libice-dev
+libxcomposite-dev
+libxrandr-dev
+libxrender-dev
+libfontconfig-dev
+libfreetype-dev
+
+# To build snixembed, which Ubuntu does not package
+valac
+libgtk-3-dev
+libdbusmenu-gtk3-dev
+
+# X utilities
+x11-xserver-utils
+x11-utils
+xinput
+dbus-bin
+
+# Session: login screen, fallback WM, notifications, polkit agent
+lightdm
+lightdm-gtk-greeter
+openbox
+dunst
+libnotify-bin
+polkitd
+mate-polkit
+
+# Screenshots, clipboard
+maim
+xclip
+xdotool
+copyq
+
+# Sound (wireplumber also provides wpctl, used by the volume keys)
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Tray and what lives in it
+stalonetray
+network-manager
+network-manager-applet
+bluez
+blueman
+udiskie
+udisks2
+
+# File pickers, default apps, keyring
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-utils
+xdg-user-dirs
+gnome-keyring
+libpam-gnome-keyring
+
+# Displays
+arandr
+autorandr
+
+# Theme and fonts
+qt6ct
+gnome-themes-extra
+adwaita-icon-theme
+fonts-cascadia-code
+fonts-noto-core
+fonts-noto-color-emoji
+
+# Apps (ncurses-term describes st to other programs)
+ncurses-term
+nemo
