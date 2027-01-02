@@ -47,6 +47,9 @@ public:
     Boolean raiseTransients(Client *); // true if raised any
     Time timestamp(Boolean reset);
     void clearFocus();
+    unsigned long nextUse() { return ++m_useCount; }
+    Boolean isSwitching() { return m_switching; }
+    Boolean focusRecentClient(Client *except);
 
     void setActiveClient(Client *const c);
 
@@ -88,6 +91,7 @@ public:
     // shouldn't really be public
     int attemptGrab(Window, Window, int, int);
     int attemptGrabKey(Window, int);
+    Boolean areButtonsUp();
     void releaseGrab(XButtonEvent *);
     void releaseGrabKeyMode(XButtonEvent *);
     void releaseGrabKeyMode(XKeyEvent *);
@@ -271,6 +275,21 @@ private:
     Boolean m_altPressed;
     Boolean m_altStateRetained;
     void eventKeyPress(XKeyEvent *);
+
+    // Switcher.C
+    unsigned long m_useCount;
+    Boolean m_switching;        // Alt+Tab is going on
+    ClientList m_switchOrder;   // last used first; may hold dead clients
+    ClientList m_switchStack;   // stacking before it began, lowest first
+    Client *m_switchOrigin;
+    int m_switchIndex;
+    Boolean isAlive(Client *);
+    void recentClients(ClientList &);
+    Boolean switchKeyHeld();
+    Boolean handleSwitchKey(XKeyEvent *, KeySym);
+    void restoreSwitchStack();
+    void switchStep(int direction);
+    void endSwitch(Boolean cancel);
 
     void grabCommandKeys();
     Boolean handleChannelKey(XKeyEvent *, KeySym);

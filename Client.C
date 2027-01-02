@@ -25,6 +25,7 @@ Client::Client(WindowManager *const wm, Window w, Boolean shaped) :
     m_border(0),
     m_shaped(shaped),
     m_revert(0),
+    m_lastUsed(0),
     m_wroot(None),
     m_screen(0),
     m_doSomething(False),
@@ -149,13 +150,9 @@ void Client::release()
     windowManager()->removeFromOrderedList(this);
 
     if (isActive()) {
+	windowManager()->setActiveClient(0);
 	if (CONFIG_CLICK_TO_FOCUS || isFocusOnClick()) {
-	    if (m_revert) {
-		windowManager()->setActiveClient(m_revert);
-		m_revert->activate();
-	    } else windowManager()->setActiveClient(0);
-	} else {
-	    windowManager()->setActiveClient(0);
+	    windowManager()->focusRecentClient(this);
 	}
     }
 
@@ -630,6 +627,14 @@ void Client::decorate(Boolean active)
 }
 
 
+Boolean Client::canBeSwitchedTo()
+{
+    return (m_managed && !isKilled() && isNormal() && !skipsFocus() &&
+	    m_type != DockClient && m_type != DesktopClient &&
+	    m_channel == windowManager()->channel());
+}
+
+
 void Client::activate()
 {
     fprintf(stderr, "Client::activate (this = %p, window = %p, parent = %p)\n",
@@ -660,6 +665,11 @@ void Client::activate()
     Client *previouslyActive = windowManager()->activeClient();
 
     windowManager()->setActiveClient(this); // deactivates any other
+
+    if (!windowManager()->isSwitching()) {
+	m_lastUsed = windowManager()->nextUse();
+    }
+    if (CONFIG_RAISE_ON_FOCUS) mapRaised();
 
     XUngrabButton(display(), AnyButton, AnyModifier, parent());
 

@@ -57,7 +57,7 @@ DynamicConfig::DynamicConfig() : m_impl(new DynamicConfigImpl)
 	strcat(m_impl->path, "/options");
     }
 
-    m_impl->focus = 0;	// 1 = Click , 2 = Raise, 4 = Autoraise
+    m_impl->focus = 3;	// 1 = Click , 2 = Raise, 4 = Autoraise
     m_impl->raisedelay = 400;
     m_impl->kbd = 1;		// 1 = Keyboard on
     m_impl->menu = 1;	// 0 = no unmapped, 1 = everything

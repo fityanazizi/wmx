@@ -19,6 +19,21 @@ void WindowManager::eventButton(XButtonEvent *e, XEvent *ev)
     setScreenFromPointer();
     Client *c = windowToClient(e->window);
 
+    endSwitch(False);
+
+    // Inside an inactive window, any button gives it the focus.  The wheel
+    // just scrolls it.
+    if (CONFIG_CLICK_TO_FOCUS && c && e->window == c->parent() &&
+        e->subwindow == c->window() && !c->isNonFocusable()) {
+
+        Boolean wheel = (e->button >= 4 && e->button <= 7);
+        XAllowEvents(display(), (wheel || CONFIG_PASS_FOCUS_CLICK) ?
+                     ReplayPointer : AsyncPointer, e->time);
+        XAllowEvents(display(), AsyncKeyboard, e->time);
+        if (!wheel) c->activate();
+        return;
+    }
+
 //    fprintf(stderr, "button event, channel change time == %d\n",
 //            (int)m_channelChangeTime);
 
@@ -249,7 +264,21 @@ void WindowManager::grabCommandKeys()
         }
     }
 
-    if (!CONFIG_USE_KEYBOARD || !CONFIG_CHANNEL_SURF) return;
+    if (!CONFIG_USE_KEYBOARD) return;
+
+    KeyCode tab = XKeysymToKeycode(display(), CONFIG_SWITCH_KEY);
+
+    for (int s = 0; tab && s < m_screensTotal; ++s) {
+        for (int j = 0; j < 4; ++j) {
+            XGrabKey(display(), tab, CONFIG_SWITCH_MODIFIER | locks[j],
+                     m_root[s], False, GrabModeAsync, GrabModeAsync);
+            XGrabKey(display(), tab,
+                     CONFIG_SWITCH_MODIFIER | ShiftMask | locks[j],
+                     m_root[s], False, GrabModeAsync, GrabModeAsync);
+        }
+    }
+
+    if (!CONFIG_CHANNEL_SURF) return;
 
     for (int i = 0; i < (int)(sizeof(channelKeys)/sizeof(channelKeys[0])); ++i) {
 
@@ -325,6 +354,7 @@ void WindowManager::eventKeyPress(XKeyEvent *ev)
     enum {Vertical, Maximum, Horizontal};
     KeySym key = XKeycodeToKeysym(display(), ev->keycode, 0);
 
+    if (handleSwitchKey(ev, key)) return;
     if (handleCommandKey(ev, key) || handleChannelKey(ev, key)) return;
 
     if (CONFIG_USE_KEYBOARD) {
@@ -534,6 +564,8 @@ void WindowManager::eventKeyRelease(XKeyEvent *ev)
     m_lastReleasedKey = ev->keycode;
     m_lastReleaseTime = ev->time;
 
+    if (m_switching && !switchKeyHeld()) endSwitch(False);
+
     if (key == CONFIG_ALT_KEY) {
         m_altPressed = False;
         m_altStateRetained = False;
@@ -632,7 +664,7 @@ void Client::activateAndWarp()
 {
     mapRaised();
     ensureVisible();
-    warpPointer();
+    if (!CONFIG_CLICK_TO_FOCUS) warpPointer();
     activate();
 }
 
@@ -671,6 +703,17 @@ int WindowManager::attemptGrab(Window w, Window constrain, int mask, int t)
     status = XGrabPointer(display(), w, False, mask, GrabModeAsync,
 			  GrabModeAsync, constrain, None, t);
     return status;
+}
+
+
+Boolean WindowManager::areButtonsUp()
+{
+    Window rw, cw;
+    int rx, ry, cx, cy;
+    unsigned int k = 0;
+
+    XQueryPointer(display(), root(), &rw, &cw, &rx, &ry, &cx, &cy, &k);
+    return (k & AllButtonMask) == 0;
 }
 
 
@@ -730,6 +773,7 @@ void Client::move(XButtonEvent *e)
 {
     int x = -1, y = -1;
     Boolean done = False;
+    int idle = 0;
     ShowGeometry geometry(m_windowManager, (XEvent *)e);
 
     if(!isMovable() || isFullscreen())
@@ -766,6 +810,10 @@ void Client::move(XButtonEvent *e)
 	}
 
 	if (!found) {
+	    // released before our grab, so the event went elsewhere
+	    if (m_windowManager->areButtonsUp()) {
+		if (++idle > 2) done = True;
+	    } else idle = 0;
 	    sleepval.tv_sec = 0;
 	    sleepval.tv_usec = 1000;
 	    select(0, 0, 0, 0, &sleepval);
@@ -978,6 +1026,7 @@ void Client::resize(XButtonEvent *e, Boolean horizontal, Boolean vertical)
     XEvent event;
     Boolean found;
     Boolean done = False;
+    int idle = 0;
     struct timeval sleepval;
 
     m_doSomething = False;
@@ -991,6 +1040,10 @@ void Client::resize(XButtonEvent *e, Boolean horizontal, Boolean vertical)
 	}
 
 	if (!found) {
+	    // released before our grab, so the event went elsewhere
+	    if (m_windowManager->areButtonsUp()) {
+		if (++idle > 2) done = True;
+	    } else idle = 0;
 	    sleepval.tv_sec = 0;
 	    sleepval.tv_usec = 10000;
 	    select(0, 0, 0, 0, &sleepval);

@@ -168,8 +168,11 @@ void WindowManager::instateChannel()
         }
     }
 
+    Client *top = 0;
+
     for (i = 0; i < considering.count(); ++i) {
 	considering.item(i)->flipChannel(False, m_currentChannel);
+	if (considering.item(i)->canBeSwitchedTo()) top = considering.item(i);
 	if ((considering.item(i)->channel() == m_channels) &&
 	    !considering.item(i)->isSticky()) createNewChannel();
     }
@@ -179,6 +182,9 @@ void WindowManager::instateChannel()
 	m_activeClient = 0;
         XSetInputFocus(m_display, PointerRoot, None, timestamp(False));
     }
+
+    // a window that was brought along is on top, but not activated above
+    if (CONFIG_CLICK_TO_FOCUS && top) top->activate();
 
     checkChannel(m_channels-1);
 }    

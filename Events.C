@@ -560,6 +560,12 @@ void Client::eventUnmap(XUnmapEvent *e)
  	return;
     }
 
+    if (m_reparenting && !e->send_event) {
+	// from putting a mapped window into its frame, it has not gone
+	m_reparenting = False;
+	return;
+    }
+
     switch (m_state) {
 
     case IconicState:
@@ -951,6 +957,24 @@ void WindowManager::eventFocusIn(XFocusInEvent *e)
 void Client::eventFocusIn(XFocusInEvent *e)
 {
     if (m_window == e->window && !isActive()) {
+
+	// The event may be old news: going back to this window would then
+	// start a fight over the focus.
+	Window w, rw, pw, *children;
+	unsigned int n;
+	int revert;
+	XGetInputFocus(display(), &w, &revert);
+
+	ignoreBadWindowErrors = True;
+	while (w != None && w != PointerRoot && w != m_window) {
+	    children = 0;
+	    if (!XQueryTree(display(), w, &rw, &pw, &children, &n)) pw = None;
+	    if (children) XFree(children);
+	    w = pw;
+	}
+	ignoreBadWindowErrors = False;
+	if (w != m_window) return;
+
 	activate();
 	mapRaised();
     }

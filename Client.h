@@ -62,6 +62,10 @@ public:
     Client *revertTo() { return m_revert; }
     void setRevertTo(Client *c) { m_revert = c; }
 
+    unsigned long lastUsed() { return m_lastUsed; }
+    void setLastUsed(unsigned long use) { m_lastUsed = use; }
+    Boolean canBeSwitchedTo();
+
     Boolean isHidden()      { return (m_state == IconicState);    }
     Boolean isWithdrawn()   { return (m_state == WithdrawnState); }
     Boolean isNormal()      { return (m_state == NormalState);    }
@@ -172,6 +176,7 @@ private:
     Boolean m_shaped;
 
     Client *m_revert;
+    unsigned long m_lastUsed;   // higher is more recent
 
     int m_x;
     int m_y;

@@ -60,6 +60,8 @@ sudo install -m 755 wmx bar/wmx-bar /usr/local/bin/
 
 ## Notes
 
+- Click a window to focus it; the focused window always comes to the front. For focus under the pointer: `mkdir -p ~/.wmx; ln -s /focus:follow ~/.wmx/options`, then restart wmx
+- Alt+Tab switches to the last used window on the workspace. Hold Alt and press Tab for older ones, Shift+Tab to go the other way, Escape to go back
 - Super+F toggles fullscreen; apps can also ask for it themselves (F11 in a browser)
 - Super+1..9 or Super+Left/Right changes workspace; add Shift to take the window along. The last workspace is always an empty one
 - Window groups moved from Super+number to Super+Alt+number

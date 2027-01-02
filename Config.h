@@ -112,6 +112,9 @@ private:
 
 #define CONFIG_PASS_FOCUS_CLICK   (DynamicConfig::config.passFocusClick())
 
+// The default, set in Config.C, is click to focus.  Focus always raises
+// then.  For focus-follows-pointer: ln -s /focus:follow ~/.wmx/options
+
 // Delays when using AUTO_RAISE focus method
 // 
 // In theory these only apply when using AUTO_RAISE, not when just
@@ -237,6 +240,11 @@ private:
     { XK_Print,                 ShiftMask,      "wmx-screenshot area",   False }, \
     { XK_Print,                 COMMAND_KEY_WM, "wmx-screenshot window", False }, \
     { XK_l,                     COMMAND_KEY_WM, "loginctl lock-session", False }
+
+// Switch to the last used window, whatever has the focus.  Unlike the keys
+// above this uses the real Alt key; Shift goes the other way.
+#define CONFIG_SWITCH_KEY         XK_Tab
+#define CONFIG_SWITCH_MODIFIER    Mod1Mask
 
 // The next two may clash badly with Emacs, if you use Alt as the
 // modifier.  The commented variants might work better for some.

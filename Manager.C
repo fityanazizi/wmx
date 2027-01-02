@@ -85,6 +85,10 @@ WindowManager::WindowManager(int argc, char **argv) :
 #endif
     m_altPressed(False),
     m_altStateRetained(False),
+    m_useCount(0),
+    m_switching(False),
+    m_switchOrigin(0),
+    m_switchIndex(0),
     m_lastReleasedKey(0),
     m_lastReleaseTime(0),
     m_netwmCheckWin(0),
@@ -438,6 +442,21 @@ void WindowManager::release()
 
 	if (c->isNormal() || c->isNormalButElsewhere()) normalList.append(c);
 	else unparentList.append(c);
+    }
+
+    // Each window released goes on top of the others, so begin with the
+    // lowest: a restarted wmx then finds them in the same order.
+    for (int layer = 0; layer <= MAX_LAYER; ++layer) {
+	for (i = m_orderedClients[layer].count()-1; i >= 0; --i) {
+	    c = m_orderedClients[layer].item(i);
+	    for (int j = 0; j < normalList.count(); ++j) {
+		if (normalList.item(j) == c) {
+		    unparentList.append(c);
+		    normalList.remove(j);
+		    break;
+		}
+	    }
+	}
     }
 
     for (i = normalList.count()-1; i >= 0; --i) {
@@ -807,12 +826,7 @@ void WindowManager::clearFocus()
 	setActiveClient(0);
 	active->deactivate();
 
-	for (Client *c = active->revertTo(); c; c = c->revertTo()) {
-	    if (c->isNormal()) {
-		c->activate();
-		return;
-	    }
-	}
+	if (focusRecentClient(active)) return;
 
 	installColormap(None);
     }
@@ -1393,11 +1407,8 @@ void WindowManager::netwmUpdateChannelList()
 
 void WindowManager::netwmUpdateActiveClient()
 {
-    if (!m_activeClient) return;
-
-    CARD32 val;
-    
-    val = m_activeClient->window();
+    // Xlib wants a long for format 32
+    unsigned long val = m_activeClient ? m_activeClient->window() : None;
     
     XChangeProperty
         (m_display, m_root[0], Atoms::netwm_activeWindow, XA_WINDOW, 32, 
