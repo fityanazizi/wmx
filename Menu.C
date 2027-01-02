@@ -980,7 +980,6 @@ static const char *const rootMenuDefault[] = {
     "Files:nemo",
     "Display...:@display",
     "Restart wmx:pkill -HUP -x wmx",
-    "Lock:loginctl lock-session",
     "Power...:@power",
     NULL
 };

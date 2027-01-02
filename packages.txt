@@ -29,7 +29,7 @@ libxrender
 fontconfig
 freetype2
 
-# Session: login screen, fallback WM, notifications, polkit agent, lock
+# Session: login screen, fallback WM, notifications, polkit agent
 lightdm
 lightdm-gtk-greeter
 openbox
@@ -37,8 +37,6 @@ dunst
 libnotify
 polkit
 mate-polkit
-i3lock
-xss-lock
 
 # Screenshots, clipboard, brightness
 maim

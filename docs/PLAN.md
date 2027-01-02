@@ -377,7 +377,7 @@ change resolution or bypass the window manager.
     switch, rotation, extend mode, app closing while fullscreen.
 
 
-12. LOCK SCREEN
+12. LOCK SCREEN (removed later: no lock, and the screen never turns off)
 ---------------
 Decision: i3lock + xss-lock. Small, mature, no config file.
   xss-lock --transfer-sleep-lock -- i3lock --nofork -c 555555

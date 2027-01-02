@@ -20,7 +20,6 @@ say() { echo "wmx-session: $(date '+%F %T') $*"; }
 
 cleanup() {
     systemctl --user stop wmx-session.target
-    [ -n "$lock_pid" ] && kill "$lock_pid" 2>/dev/null
 }
 trap cleanup EXIT
 trap 'exit 0' HUP INT TERM
@@ -29,11 +28,8 @@ say "starting"
 dbus-update-activation-environment --systemd \
     DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME PATH
 xsetroot -solid "#cccccc" -cursor_name left_ptr
-xset s 600 600
-
-# Runs here, not as a service, so it belongs to the login session.
-xss-lock --transfer-sleep-lock -- i3lock --nofork -c 555555 &
-lock_pid=$!
+# The screen stays on: no screen saver, blanking or monitor power saving.
+xset s off s noblank -dpms
 
 # Clears units left "failed" by an earlier session.
 systemctl --user reset-failed 2>/dev/null

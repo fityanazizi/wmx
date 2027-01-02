@@ -238,8 +238,7 @@ private:
     { XF86XK_MonBrightnessDown, 0,              "wmx-brightness down",   True  }, \
     { XK_Print,                 0,              "wmx-screenshot screen", False }, \
     { XK_Print,                 ShiftMask,      "wmx-screenshot area",   False }, \
-    { XK_Print,                 COMMAND_KEY_WM, "wmx-screenshot window", False }, \
-    { XK_l,                     COMMAND_KEY_WM, "loginctl lock-session", False }
+    { XK_Print,                 COMMAND_KEY_WM, "wmx-screenshot window", False }
 
 // Switch to the last used window, whatever has the focus.  Unlike the keys
 // above this uses the real Alt key; Shift goes the other way.
