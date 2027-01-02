@@ -23,7 +23,7 @@ Forked from: https://github.com/bbidulock/wmx (tag v0.3 / latest main)
 **Files changed:** `Client.C`
 
 ### Terminal command
-- "New" menu item launches `alacritty` instead of `x-terminal-emulator` (which doesn't exist on Arch)
+- "New" menu item launches `wmx-terminal`, which starts [st](https://st.suckless.org)
 
 **Files changed:** `Config.h`
 
@@ -68,6 +68,7 @@ sudo install -m 755 wmx bar/wmx-bar /usr/local/bin/
 - `wmx-bar` shows workspace, time, date, CPU, memory and battery at the bottom of the primary monitor
 - Right-click on the desktop opens a menu read from `~/.wmx-menu` (`Label:command` per line)
 - Runtime options (colors, focus) are set via symlink at `~/.wmx/options`
+- The terminal is st, built by `install-st.sh`. Font and colors are in `config/st/config.h`; run the script again after a change. It uses SF Mono if installed, else Cascadia Code
 - Keybindings and other compile-time config are in `Config.h`
 
 ## License

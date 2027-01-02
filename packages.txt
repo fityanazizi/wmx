@@ -86,7 +86,6 @@ noto-fonts
 noto-fonts-emoji
 
 # Apps
-alacritty
 firefox
 nemo
 nodejs

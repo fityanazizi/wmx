@@ -1,0 +1,8 @@
+#!/bin/sh
+# wmx-terminal - the default terminal: the first of these that is installed
+
+for t in st stterm xterm xfce4-terminal; do
+    command -v "$t" >/dev/null && exec "$t" "$@"
+done
+notify-send -u critical "Terminal" "No terminal found"
+exit 1

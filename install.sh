@@ -104,6 +104,9 @@ sudo install -d /usr/local/lib/systemd/user
 sudo install -m 644 systemd/* /usr/local/lib/systemd/user/
 put session/wmx.desktop /usr/share/xsessions/wmx.desktop
 
+step "Building the terminal (st)"
+bash install-st.sh || die "st could not be built; without it there is no terminal"
+
 # ---- configuration ----
 
 step "Installing configuration"
@@ -124,6 +127,12 @@ put config/qt6ct/colors/wmx.conf "$HOME/.config/qt6ct/colors/wmx.conf"
 [ -n "$tmp" ] || tmp=$(mktemp -d)
 sed "s|@HOME@|$HOME|g" config/qt6ct/qt6ct.conf >"$tmp/qt6ct.conf"
 put "$tmp/qt6ct.conf" "$HOME/.config/qt6ct/qt6ct.conf"
+
+# "Open in Terminal" in Nemo
+terminal=org.cinnamon.desktop.default-applications.terminal
+gsettings set $terminal exec wmx-terminal &&
+    gsettings set $terminal exec-arg "'-e'" ||
+    warn "Nemo's terminal was not set"
 
 xdg-user-dirs-update || true
 systemctl --user daemon-reload 2>/dev/null || true
@@ -207,4 +216,15 @@ else
     printf '\nFinished.\n'
 fi
 [ ! -d "$backup" ] || echo "Replaced files are in $backup"
+cat <<EOF
+
+To copy and paste, whenever you like:
+
+  Use the SF Mono font in st (Apple's licence applies):
+git clone --depth 1 https://github.com/supercomputra/SF-Mono-Font /tmp/sf-mono && install -Dm644 -t ~/.local/share/fonts/sf-mono /tmp/sf-mono/*.otf && fc-cache && rm -rf /tmp/sf-mono
+
+  Build and install st again (already done once; needed after changing config/st/config.h):
+bash $(printf %q "$PWD/install-st.sh")
+
+EOF
 echo "Now reboot and log in to \"wmx\". For Tailscale, run once: tailscale up"

@@ -1,7 +1,7 @@
 # Right-click menu of wmx, read each time it opens.
 # Format: "Label:command". Lines starting with # are ignored.
 # @display and @power open the built-in submenus.
-Terminal:alacritty
+Terminal:wmx-terminal
 Firefox:firefox
 Files:nemo
 Display...:@display
